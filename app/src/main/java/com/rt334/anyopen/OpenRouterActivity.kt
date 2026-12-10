@@ -698,7 +698,9 @@ private fun OpenRouterOverlay(
             onDismiss = { showAddAnyAppSheet = false },
             onSelectApp = { pkg, act ->
                 showAddAnyAppSheet = false
-                val label = appLabelMap[pkg] ?: app.appScanner.getAppLabel(pkg)
+                val label = appLabelMap[pkg]
+                    ?: pinnedAppLabels[pkg]
+                    ?: pkg
                 scope.launch {
                     var ruleLabel = topMatch?.ruleWithTargets?.rule?.name ?: "自定义规则"
                     if (rememberWhenAdding) {

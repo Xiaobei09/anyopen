@@ -47,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +70,8 @@ import com.rt334.anyopen.ui.components.MonoBadge
 import com.rt334.anyopen.ui.components.RuleEditorSheet
 import com.rt334.anyopen.ui.components.RuleIconBadge
 import com.rt334.anyopen.ui.theme.MonoTagStyle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -125,6 +128,21 @@ fun RuleDetailScreen(
 
     val rule = ruleWithTargets.rule
     val targets = ruleWithTargets.sortedTargets
+
+    // Target packages normally come from the shared installed-app scan; resolve any
+    // leftovers off the main thread so composition never performs a PackageManager IPC.
+    var fallbackAppLabels by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(targets, appLabelMap) {
+        val missing = targets
+            .map { it.packageName }
+            .distinct()
+            .filter { it !in appLabelMap && it !in fallbackAppLabels }
+        if (missing.isNotEmpty()) {
+            fallbackAppLabels = fallbackAppLabels + withContext(Dispatchers.IO) {
+                missing.associateWith { appScanner.getAppLabel(it) }
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -337,7 +355,8 @@ fun RuleDetailScreen(
             } else {
                 items(targets, key = { it.id }) { target ->
                     val label = appLabelMap[target.packageName]
-                        ?: appScanner.getAppLabel(target.packageName)
+                        ?: fallbackAppLabels[target.packageName]
+                        ?: target.packageName
 
                     Surface(
                         shape = RoundedCornerShape(16.dp),
@@ -517,7 +536,9 @@ fun RuleDetailScreen(
     editingTarget?.let { target ->
         TargetOverrideSheet(
             target = target,
-            appLabel = appLabelMap[target.packageName] ?: target.packageName,
+            appLabel = appLabelMap[target.packageName]
+                ?: fallbackAppLabels[target.packageName]
+                ?: target.packageName,
             onDismiss = { editingTarget = null },
             onSave = { mime, mode ->
                 onUpdateTargetOverride(target, mime, mode)
