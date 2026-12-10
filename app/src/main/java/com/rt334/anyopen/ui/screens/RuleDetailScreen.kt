@@ -72,6 +72,7 @@ import com.rt334.anyopen.ui.components.AppPickerBottomSheet
 import com.rt334.anyopen.ui.components.MonoBadge
 import com.rt334.anyopen.ui.components.RuleEditorSheet
 import com.rt334.anyopen.ui.components.RuleIconBadge
+import com.rt334.anyopen.ui.TargetRemovalPrompt
 import com.rt334.anyopen.ui.theme.MonoTagStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -98,6 +99,7 @@ fun RuleDetailScreen(
     var showAppPicker by remember { mutableStateOf(false) }
     var showRuleEditor by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var pendingTargetRemoval by remember { mutableStateOf<RuleTargetAppEntity?>(null) }
     var editingTarget by remember { mutableStateOf<RuleTargetAppEntity?>(null) }
 
     val appLabelMap = remember(installedApps) {
@@ -536,7 +538,7 @@ fun RuleDetailScreen(
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            IconButton(onClick = { onRemoveTarget(target.id) }) {
+                            IconButton(onClick = { pendingTargetRemoval = target }) {
                                 Icon(
                                     imageVector = Icons.Filled.Delete,
                                     contentDescription = "移除 $label",
@@ -605,6 +607,36 @@ fun RuleDetailScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text("取消")
+                }
+            }
+        )
+    }
+
+    pendingTargetRemoval?.let { target ->
+        val label = appLabelMap[target.packageName]
+            ?: fallbackAppLabels[target.packageName]
+            ?: target.packageName
+        AlertDialog(
+            onDismissRequest = { pendingTargetRemoval = null },
+            title = { Text("移除目标应用？") },
+            text = { Text(TargetRemovalPrompt.message(label, target)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingTargetRemoval = null
+                        onRemoveTarget(target.id)
+                    },
+                    modifier = Modifier.testTag("confirm_remove_target")
+                ) {
+                    Text("移除", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { pendingTargetRemoval = null },
+                    modifier = Modifier.testTag("cancel_remove_target")
+                ) {
                     Text("取消")
                 }
             }
