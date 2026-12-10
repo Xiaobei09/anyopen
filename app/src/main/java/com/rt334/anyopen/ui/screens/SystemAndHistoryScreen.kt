@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FolderOpen
@@ -50,6 +51,7 @@ import com.rt334.anyopen.data.model.OpenHistoryEntity
 import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.SystemEntryAlias
 import com.rt334.anyopen.ui.HistoryEntryActions
+import com.rt334.anyopen.ui.HistoryQueryFilter
 import com.rt334.anyopen.ui.components.AppIconView
 import com.rt334.anyopen.ui.components.MonoBadge
 import com.rt334.anyopen.ui.theme.MonoTagStyle
@@ -77,7 +79,11 @@ fun SystemAndHistoryScreen(
     var testUrl by remember { mutableStateOf("https://github.com") }
     var testShareText by remember { mutableStateOf("测试通过任意打开转发文本内容") }
     var showRestorePresetsConfirm by remember { mutableStateOf(false) }
+    var historyQuery by remember { mutableStateOf("") }
     val timeFormatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
+    val filteredHistory = remember(history, historyQuery) {
+        HistoryQueryFilter.filter(history, historyQuery)
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -348,13 +354,20 @@ fun SystemAndHistoryScreen(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = "最近转发记录 (${history.size})",
+                        text = if (historyQuery.isBlank()) {
+                            "最近转发记录 (${history.size})"
+                        } else {
+                            "最近转发记录 (${filteredHistory.size}/${history.size})"
+                        },
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
                 if (history.isNotEmpty()) {
                     TextButton(
-                        onClick = onClearHistory,
+                        onClick = {
+                            historyQuery = ""
+                            onClearHistory()
+                        },
                         modifier = Modifier.testTag("clear_history_button")
                     ) {
                         Icon(Icons.Filled.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -362,6 +375,33 @@ fun SystemAndHistoryScreen(
                         Text("清空")
                     }
                 }
+            }
+        }
+
+        if (history.isNotEmpty()) {
+            item(key = "history_search") {
+                OutlinedTextField(
+                    value = historyQuery,
+                    onValueChange = { historyQuery = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("history_search_input"),
+                    singleLine = true,
+                    label = { Text("搜索历史记录") },
+                    placeholder = { Text("名称、URI、应用或规则") },
+                    trailingIcon = {
+                        if (historyQuery.isNotEmpty()) {
+                            IconButton(onClick = { historyQuery = "" }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "清空搜索",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp)
+                )
             }
         }
 
@@ -381,8 +421,24 @@ fun SystemAndHistoryScreen(
                     )
                 }
             }
+        } else if (filteredHistory.isEmpty()) {
+            item(key = "empty_history_filter") {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "没有匹配的历史记录，试试其他关键词。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(18.dp)
+                    )
+                }
+            }
         } else {
-            items(history, key = { it.id }) { entry ->
+            items(filteredHistory, key = { it.id }) { entry ->
                 val copyableUri = remember(entry.uriString, entry.sourceAction) {
                     HistoryEntryActions.copyText(entry)
                 }
