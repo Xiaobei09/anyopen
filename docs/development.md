@@ -1,0 +1,72 @@
+# 开发与修复规范
+
+## 修复提交要求
+
+每个修复缺陷的提交必须同时满足以下三点，缺一不可：
+
+1. **写明引入 commit**
+   提交信息必须包含 trailer，格式如下：
+
+   ```
+   fix(scope): 修复内容
+
+   Introduced-by: 1be7351 (feat(ui): add core theme, typography, and initial app configuration)
+   ```
+
+   引入 commit 用 `git log -S` 或 `git blame` 定位，而不是凭印象填写。
+
+2. **更新修复记录**
+   在本文档的「修复记录」表中新增一行：问题、引入 commit、修复 commit、回归覆盖。
+
+3. **补充断言 / 测试 / 夹具**
+   - 能在 JVM / Robolectric 层验证的，必须补回归测试；
+   - 测试数据优先复用 `app/src/test/java/com/example/testing/TestFixtures.kt` 中的夹具，避免复制粘贴；
+   - 只能在设备上验证的（Activity 生命周期、系统弹窗、桌面图标等），在表中写清手工步骤，并说明为什么不能自动化。
+
+## 定位引入 commit
+
+```bash
+# 按代码特征查找最早出现的提交
+git log -S 'autoLaunch' --oneline -- app/src/main/java/com/example/OpenRouterActivity.kt
+
+# 按行追溯
+git blame -L 210,230 -- app/src/main/java/com/example/engine/IntentEngine.kt
+```
+
+## 修复记录
+
+| # | 问题 | 引入 commit | 修复 commit | 回归覆盖 |
+|---|------|-------------|-------------|----------|
+| 1 | 自动直达失败后停留在加载态，未回退到选择器 | 1be7351 | 3b852af | 手工：把规则默认目标改成不可调起的包名后打开文件，应显示选择器（Activity 控制流，未做 UI 自动化） |
+| 2 | 第二次打开/分享复用旧 Intent，界面不刷新 | 1be7351 | 3b852af | 手工：连续从两个应用分享不同文件，第二次应显示新内容（依赖 onNewIntent 生命周期） |
+| 3 | Activity 重建（旋转/进程恢复）后重复自动直达 | 1be7351 | e60b4b3 | `AutoLaunchPolicyTest`（6 例，含 recreation 回归） |
+| 4 | 目标级 MIME 无法区分「继承 / 保持原类型 / 指定值」 | 1be7351 | 3b852af | `AnyOpenRepositoryTest.target mime override distinguishes inherit and keep original` |
+| 5 | 目标级转发模式无法显式「保持原方式」 | 1be7351 | 3b852af | `AnyOpenRepositoryTest.target forward mode can explicitly keep original` |
+| 6 | 仅通过 ClipData 传递的多文件分享/文本丢失 | 1be7351 | 3b852af | `IntentEngineTest.parse send multiple falls back to all clip data uris`、`parse send text falls back to clip data text` |
+| 7 | 主线程解析 Intent/ContentResolver 导致首屏卡顿 | 1be7351 | 3b852af | 手工：从响应慢的 provider 分享文件，应先显示加载态而非黑屏（时序行为） |
+| 8 | 预设种子的「先查后插」存在并发竞态 | 1be7351 | 3b852af | `AnyOpenRepositoryTest.concurrent seeding still inserts a single preset set` |
+| 9 | 自定义规则排序错误 | 1be7351 | 3b852af | `AnyOpenRepositoryTest.custom rules are newest first and stay before presets` |
+| 10 | 扫描失败仍写入缓存时间戳，导致无法立即重试 | 1be7351 | 3b852af | `AnyOpenViewModelTest.failed scan does not start the cache window` |
+| 11 | 扫描成功结果未缓存，频繁触发全量扫描 | 1be7351 | 3b852af | `AnyOpenViewModelTest.successful scan is reused inside the ttl` |
+| 12 | 转发失败仍记录打开历史 | 1be7351 | 3b852af | 手工：给规则配置已卸载应用，失败后历史不应新增（依赖 Activity 生命周期） |
+| 13 | VIEW/SEND 也授予写 URI 权限，权限过宽 | 1be7351 | 3b852af | `ForwardPermissionsTest`（仅 EDIT 授予写权限） |
+
+## 加固与优化记录
+
+| 改动 | commit | 说明 |
+|------|--------|------|
+| 主题图标单色层 | 99b599b | 适配 Android 13+ 主题图标 |
+| legacy 图标安全留白/圆形裁切 | b8614b7 | 避免桌面遮罩裁切图形 |
+| 装饰图转 WebP | 780008e | Release APK 减小约 1MB |
+| 包名清理 | 0eebe52 | `com.aistudio.anyopen.kxrmtq` → `com.rt334.anyopen` |
+| R8 代码/资源收缩 | a456302 | 枚举名 keep 规则见 `app/proguard-rules.pro`；Release APK 约 1.7MB |
+| GitHub Actions CI | 2a3ed0b..01db701 | 单测、lint、Debug 构建 |
+
+## 测试基线
+
+```bash
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+```
+
+- 单元测试：29 个（IntentEngine 8、Repository 6、SystemAlias 3、ViewModel 2、AutoLaunchPolicy 6、ForwardPermissions 4）
+- Lint：0 errors / 22 warnings（依赖升级与包可见性提示）

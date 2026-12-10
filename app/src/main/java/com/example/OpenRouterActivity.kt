@@ -67,6 +67,7 @@ import com.example.data.model.MatchCategory
 import com.example.data.model.OpenHistoryEntity
 import com.example.data.model.OpenRuleEntity
 import com.example.data.model.RuleTargetAppEntity
+import com.example.engine.AutoLaunchPolicy
 import com.example.engine.IncomingIntentInfo
 import com.example.engine.InstalledAppInfo
 import com.example.engine.IntentEngine
@@ -294,10 +295,12 @@ private fun OpenRouterOverlay(
         if (topRule != null) {
             // Check Auto-Launch
             if (
-                allowAutoLaunch &&
-                !bypassAutoLaunch &&
-                topRule.rule.autoLaunch &&
-                topRule.sortedTargets.isNotEmpty()
+                AutoLaunchPolicy.shouldAutoLaunch(
+                    allowAutoLaunch = allowAutoLaunch,
+                    bypassAutoLaunch = bypassAutoLaunch,
+                    ruleAutoLaunch = topRule.rule.autoLaunch,
+                    hasTargets = topRule.sortedTargets.isNotEmpty()
+                )
             ) {
                 val chosen = topRule.sortedTargets.firstOrNull { it.isDefault }
                     ?: topRule.sortedTargets.first()

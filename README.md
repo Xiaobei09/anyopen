@@ -81,6 +81,11 @@ Release 默认开启 R8 代码与资源收缩，产物约 1.7MB；Room 中持久
 `.github/workflows/android.yml` 在 push 与 PR 时运行单元测试、lint 和 Debug 构建，
 失败时上传测试与 lint 报告。
 
+## 开发与修复规范
+
+修复提交流程（引入 commit、开发文档、断言/测试/夹具）与历史修复记录见
+[docs/development.md](docs/development.md)。
+
 ## 开源协议
 
 本项目基于 [MIT License](LICENSE) 开源。

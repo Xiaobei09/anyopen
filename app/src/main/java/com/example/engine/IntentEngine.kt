@@ -417,7 +417,7 @@ object IntentEngine {
 
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            if (action == Intent.ACTION_EDIT) {
+            if (ForwardPermissions.grantsWritePermission(action)) {
                 addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             }
 

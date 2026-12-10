@@ -6,8 +6,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.model.MatchCategory
-import com.example.data.model.OpenRuleEntity
-import com.example.data.model.RuleWithTargets
+import com.example.testing.incoming
+import com.example.testing.rule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,46 +18,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class IntentEngineTest {
-
-    private fun rule(
-        id: Long,
-        category: MatchCategory,
-        pattern: String,
-        sourceAction: String = "ANY",
-        isPreset: Boolean = false
-    ) = RuleWithTargets(
-        rule = OpenRuleEntity(
-            id = id,
-            name = "rule-$id",
-            matchCategory = category.name,
-            matchPattern = pattern,
-            sourceAction = sourceAction,
-            isPreset = isPreset
-        ),
-        targets = emptyList()
-    )
-
-    private fun incoming(
-        action: String = Intent.ACTION_VIEW,
-        uri: Uri? = Uri.parse("content://docs/notes.md"),
-        extension: String = "md",
-        mimeType: String = "application/octet-stream",
-        scheme: String = "content",
-        host: String = "",
-        sharedText: String? = null,
-        displayName: String = "notes.md"
-    ) = IncomingIntentInfo(
-        action = action,
-        primaryUri = uri,
-        extraUris = emptyList(),
-        sharedText = sharedText,
-        sharedSubject = null,
-        displayName = displayName,
-        extension = extension,
-        mimeType = mimeType,
-        scheme = scheme,
-        host = host
-    )
 
     @Test
     fun `extension rule wins over wildcard fallback`() {
