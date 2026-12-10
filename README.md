@@ -29,7 +29,7 @@
 ## 项目结构
 
 ```
-app/src/main/java/com/example/
+app/src/main/java/com/rt334/anyopen/
 ├── AnyOpenApplication.kt        # 进程级依赖与 applicationScope
 ├── MainActivity.kt              # Compose 导航（打开方式 / 应用库 / 接管与测试）
 ├── OpenRouterActivity.kt        # 半透明打开方式选择器
@@ -46,7 +46,7 @@ app/src/main/java/com/example/
     ├── screens/                 # 打开方式 / 应用库 / 规则详情 / 系统设置
     ├── theme/                   # Material 3 主题、字体、配色
     └── viewmodel/               # 状态、扫描节流与业务操作
-app/src/test/java/com/example/
+app/src/test/java/com/rt334/anyopen/
 ├── data/repository/AnyOpenRepositoryTest.kt  # 预设种子 / 展示排序 / 并发回归测试
 ├── engine/IntentEngineTest.kt                # 规则匹配 / Intent 解析的 Robolectric 测试
 └── ui/viewmodel/AnyOpenViewModelTest.kt      # 应用扫描缓存与失败重试测试

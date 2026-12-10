@@ -1,7 +1,7 @@
 # Enum names are persisted as strings in Room (MatchCategory, ForwardActionMode)
 # and compared on read. Keep their members so minification never changes the
 # stored values across releases.
--keepclassmembers enum com.example.data.model.** { *; }
+-keepclassmembers enum com.rt334.anyopen.data.model.** { *; }
 
 # Add project specific ProGuard rules here.
 # You can control the set of applied configuration files using the

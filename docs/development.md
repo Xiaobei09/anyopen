@@ -20,17 +20,17 @@
 
 3. **补充断言 / 测试 / 夹具**
    - 能在 JVM / Robolectric 层验证的，必须补回归测试；
-   - 测试数据优先复用 `app/src/test/java/com/example/testing/TestFixtures.kt` 中的夹具，避免复制粘贴；
+   - 测试数据优先复用 `app/src/test/java/com/rt334/anyopen/testing/TestFixtures.kt` 中的夹具，避免复制粘贴；
    - 只能在设备上验证的（Activity 生命周期、系统弹窗、桌面图标等），在表中写清手工步骤，并说明为什么不能自动化。
 
 ## 定位引入 commit
 
 ```bash
 # 按代码特征查找最早出现的提交
-git log -S 'autoLaunch' --oneline -- app/src/main/java/com/example/OpenRouterActivity.kt
+git log -S 'autoLaunch' --oneline -- app/src/main/java/com/rt334/anyopen/OpenRouterActivity.kt
 
 # 按行追溯
-git blame -L 210,230 -- app/src/main/java/com/example/engine/IntentEngine.kt
+git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.kt
 ```
 
 ## 修复记录

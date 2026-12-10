@@ -1,0 +1,163 @@
+package com.rt334.anyopen.data.repository
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.rt334.anyopen.data.local.AnyOpenDatabase
+import com.rt334.anyopen.data.model.ForwardActionMode
+import com.rt334.anyopen.data.model.MatchCategory
+import com.rt334.anyopen.data.model.OpenRuleEntity
+import com.rt334.anyopen.data.model.RuleTargetAppEntity
+import com.rt334.anyopen.data.model.RuleWithTargets
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class AnyOpenRepositoryTest {
+
+    private lateinit var db: AnyOpenDatabase
+    private lateinit var repository: AnyOpenRepository
+
+    @Before
+    fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        db = Room.inMemoryDatabaseBuilder(context, AnyOpenDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        repository = AnyOpenRepository(db.anyOpenDao())
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+    }
+
+    @Test
+    fun `seeding twice keeps one fixed preset set`() = runTest {
+        repository.ensureDefaultPresetsSeeded()
+        repository.ensureDefaultPresetsSeeded()
+
+        val rules = repository.getAllRulesOnce()
+
+        assertEquals(9, rules.size)
+        assertEquals(
+            listOf(
+                "文本与代码文件",
+                "所有图片文件",
+                "所有视频文件",
+                "所有音频文件",
+                "PDF 与办公文档",
+                "网页链接 (HTTP/HTTPS)",
+                "压缩包与归档",
+                "系统分享菜单 (文本/文件)",
+                "任意未知文件 (万能兜底)"
+            ),
+            rules.map { it.rule.name }
+        )
+    }
+
+    @Test
+    fun `concurrent seeding still inserts a single preset set`() = runTest {
+        (1..4)
+            .map { async(Dispatchers.IO) { repository.ensureDefaultPresetsSeeded() } }
+            .awaitAll()
+
+        assertEquals(9, repository.getAllRulesOnce().size)
+    }
+
+    @Test
+    fun `custom rules are newest first and stay before presets`() = runTest {
+        repository.ensureDefaultPresetsSeeded()
+        repository.createRule(customRule("older", createdAt = 1_000))
+        repository.createRule(customRule("newer", createdAt = 2_000))
+
+        val rules = repository.getAllRulesOnce()
+
+        assertEquals(11, rules.size)
+        assertEquals(listOf("newer", "older"), rules.take(2).map { it.rule.name })
+        assertTrue(rules.drop(2).all { it.rule.isPreset })
+    }
+
+    @Test
+    fun `target mime override distinguishes inherit and keep original`() {
+        assertEquals(
+            "text/plain",
+            target(id = 1, customOverrideMime = "").effectiveOverrideMime("text/plain")
+        )
+        assertEquals(
+            "",
+            target(
+                id = 2,
+                customOverrideMime = RuleTargetAppEntity.MIME_KEEP_ORIGINAL
+            ).effectiveOverrideMime("text/plain")
+        )
+        assertEquals(
+            "image/*",
+            target(id = 3, customOverrideMime = "image/*").effectiveOverrideMime("text/plain")
+        )
+    }
+
+    @Test
+    fun `target forward mode can explicitly keep original`() {
+        assertEquals(
+            ForwardActionMode.KEEP_ORIGINAL,
+            target(id = 1, customForwardMode = ForwardActionMode.KEEP_ORIGINAL.name)
+                .effectiveForwardMode(ForwardActionMode.FORCE_SEND)
+        )
+        assertEquals(
+            ForwardActionMode.FORCE_SEND,
+            target(id = 2, customForwardMode = "")
+                .effectiveForwardMode(ForwardActionMode.FORCE_SEND)
+        )
+    }
+
+    @Test
+    fun `targets sort default first then sort order`() {
+        val rule = RuleWithTargets(
+            rule = customRule("targets"),
+            targets = listOf(
+                target(id = 1, sortOrder = 2, addedAt = 100),
+                target(id = 2, sortOrder = 1, addedAt = 200),
+                target(id = 3, sortOrder = 9, addedAt = 300, isDefault = true)
+            )
+        )
+
+        assertEquals(listOf(3L, 2L, 1L), rule.sortedTargets.map { it.id })
+    }
+
+    private fun customRule(name: String, createdAt: Long = 10_000) = OpenRuleEntity(
+        name = name,
+        matchCategory = MatchCategory.EXTENSION.name,
+        matchPattern = "txt",
+        createdAt = createdAt
+    )
+
+    private fun target(
+        id: Long,
+        sortOrder: Int = 0,
+        addedAt: Long = 0,
+        isDefault: Boolean = false,
+        customOverrideMime: String = "",
+        customForwardMode: String = ""
+    ) = RuleTargetAppEntity(
+        id = id,
+        ruleId = 99,
+        packageName = "com.rt334.anyopen.target$id",
+        sortOrder = sortOrder,
+        addedAt = addedAt,
+        isDefault = isDefault,
+        customOverrideMime = customOverrideMime,
+        customForwardMode = customForwardMode
+    )
+}
