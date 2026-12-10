@@ -68,6 +68,9 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | Gradle wrapper 升级 | d26dd98 | 9.3.1 → 9.9.3，消除 CI 的过时注解 |
 | 命名空间迁移 | d07315a | 源码与测试包由 `com.example` 迁移为 `com.rt334.anyopen`（applicationId 不变） |
 | GitHub Actions CI | cd6c45e..9f62d3f | 单测、lint、Debug 构建 |
+| 应用扫描批量加载 Activity | 6cb89ac | `getInstalledPackages` 一次 IPC 取代逐包查询；`InstalledAppScannerTest` 覆盖导出 Activity |
+| 历史记录有界化 | 447a43f | 每次写入后仅保留最新 200 条；`AnyOpenRepositoryTest.history keeps only the newest entries` |
+| 默认目标切换事务化 | 447a43f | `moveDefaultTarget` 原子清空并设置；`AnyOpenRepositoryTest.default target toggle leaves exactly one default` |
 
 ## 测试基线
 
@@ -75,5 +78,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：38 个（IntentEngine 11、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 7、SystemAlias 3、ViewModel 2、AutoLaunchPolicy 6、ForwardPermissions 4）
-- Lint：0 errors / 21 warnings（依赖升级与包可见性提示）
+- 单元测试：41 个（IntentEngine 11、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 9、InstalledAppScanner 1、SystemAlias 3、ViewModel 2、AutoLaunchPolicy 6、ForwardPermissions 4）
+- Lint：0 errors / 23 warnings（依赖升级与包可见性提示）

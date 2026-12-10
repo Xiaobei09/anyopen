@@ -54,6 +54,7 @@ app/src/test/java/com/rt334/anyopen/
 ├── data/repository/AnyOpenRepositoryTest.kt  # 预设种子 / 展示排序 / 并发回归测试
 ├── engine/AutoLaunchPolicyTest.kt            # 自动直达重建回归测试
 ├── engine/ForwardPermissionsTest.kt          # URI 权限范围回归测试
+├── engine/InstalledAppScannerTest.kt         # 应用扫描与导出 Activity 回归测试
 ├── engine/IntentEngineTest.kt                # 规则匹配 / Intent 解析的 Robolectric 测试
 ├── engine/SystemAliasManagerTest.kt          # 系统 alias 契约与开关测试
 ├── engine/TestIntentSamplesTest.kt           # 自测台 URL/协议/MIME 样例测试
