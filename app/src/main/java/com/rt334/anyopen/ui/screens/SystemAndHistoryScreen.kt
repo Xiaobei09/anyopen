@@ -245,57 +245,45 @@ fun SystemAndHistoryScreen(
                         Text("选择任意本地文件测试打开方式")
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = testUrl,
-                            onValueChange = { testUrl = it },
-                            label = { Text("测试网址 / 协议") },
-                            singleLine = true,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("tester_url_input"),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        OutlinedButton(
-                            onClick = { if (testUrl.isNotBlank()) onTestUrl(testUrl.trim()) },
-                            modifier = Modifier
-                                .height(54.dp)
-                                .testTag("tester_launch_url_button"),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Icon(Icons.Filled.Language, contentDescription = "测试链接")
-                        }
-                    }
+                    OutlinedTextField(
+                        value = testUrl,
+                        onValueChange = { testUrl = it },
+                        label = { Text("测试网址 / 协议") },
+                        singleLine = true,
+                        trailingIcon = {
+                            IconButton(
+                                onClick = { if (testUrl.isNotBlank()) onTestUrl(testUrl.trim()) },
+                                modifier = Modifier.testTag("tester_launch_url_button")
+                            ) {
+                                Icon(Icons.Filled.Language, contentDescription = "测试链接")
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("tester_url_input"),
+                        shape = RoundedCornerShape(12.dp)
+                    )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = testShareText,
-                            onValueChange = { testShareText = it },
-                            label = { Text("测试系统分享文本") },
-                            singleLine = true,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("tester_share_input"),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        OutlinedButton(
-                            onClick = { if (testShareText.isNotBlank()) onTestShareText(testShareText) },
-                            modifier = Modifier
-                                .height(54.dp)
-                                .testTag("tester_launch_share_button"),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Icon(Icons.Filled.Share, contentDescription = "测试分享")
-                        }
-                    }
+                    OutlinedTextField(
+                        value = testShareText,
+                        onValueChange = { testShareText = it },
+                        label = { Text("测试系统分享文本") },
+                        singleLine = true,
+                        trailingIcon = {
+                            IconButton(
+                                onClick = {
+                                    if (testShareText.isNotBlank()) onTestShareText(testShareText)
+                                },
+                                modifier = Modifier.testTag("tester_launch_share_button")
+                            ) {
+                                Icon(Icons.Filled.Share, contentDescription = "测试分享")
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("tester_share_input"),
+                        shape = RoundedCornerShape(12.dp)
+                    )
                 }
             }
         }
