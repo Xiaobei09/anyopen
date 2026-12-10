@@ -144,6 +144,12 @@ class AnyOpenViewModel(
         }
     }
 
+    fun duplicateRule(ruleId: Long, onDuplicated: (Long) -> Unit = {}) {
+        viewModelScope.launch {
+            repository.duplicateRule(ruleId)?.let(onDuplicated)
+        }
+    }
+
     fun addAppToRule(
         ruleId: Long,
         packageName: String,

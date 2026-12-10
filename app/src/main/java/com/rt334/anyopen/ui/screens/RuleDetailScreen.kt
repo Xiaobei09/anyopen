@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -87,6 +88,7 @@ fun RuleDetailScreen(
     onBack: () -> Unit,
     onUpdateRule: (OpenRuleEntity) -> Unit,
     onDeleteRule: (Long) -> Unit,
+    onDuplicateRule: (Long) -> Unit,
     onAddApp: (packageName: String, activityName: String) -> Unit,
     onRemoveTarget: (Long) -> Unit,
     onToggleDefault: (targetId: Long, makeDefault: Boolean) -> Unit,
@@ -176,6 +178,12 @@ fun RuleDetailScreen(
                         modifier = Modifier.testTag("rule_detail_edit_button")
                     ) {
                         Icon(Icons.Filled.Edit, contentDescription = "编辑规则")
+                    }
+                    IconButton(
+                        onClick = { onDuplicateRule(rule.id) },
+                        modifier = Modifier.testTag("rule_detail_duplicate_button")
+                    ) {
+                        Icon(Icons.Filled.ContentCopy, contentDescription = "复制规则")
                     }
                     IconButton(
                         onClick = { showDeleteConfirm = true },

@@ -10,6 +10,7 @@ import com.rt334.anyopen.data.model.OpenHistoryEntity
 import com.rt334.anyopen.data.model.OpenRuleEntity
 import com.rt334.anyopen.data.model.RuleTargetAppEntity
 import com.rt334.anyopen.data.model.RuleWithTargets
+import com.rt334.anyopen.engine.RuleCopyNaming
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -49,6 +50,27 @@ class AnyOpenRepository(
     suspend fun updateRule(rule: OpenRuleEntity) = dao.updateRule(rule)
 
     suspend fun deleteRule(ruleId: Long) = dao.deleteRuleById(ruleId)
+
+    /**
+     * Copies a rule together with every target, per-target override and default
+     * marker. The copy is always a custom, disabled rule so it cannot compete
+     * with the original until the user edits and enables it. Names stay unique
+     * by suffixing `副本` (and a counter when needed).
+     *
+     * @return the new rule id, or null when [ruleId] no longer exists.
+     */
+    suspend fun duplicateRule(ruleId: Long): Long? {
+        val original = dao.getRuleByIdOnce(ruleId) ?: return null
+        val existingNames = dao.getAllRulesWithTargetsOnce().map { it.rule.name }
+        val copy = original.rule.copy(
+            id = 0,
+            name = RuleCopyNaming.nextCopyName(original.rule.name, existingNames),
+            isPreset = false,
+            enabled = false,
+            createdAt = System.currentTimeMillis()
+        )
+        return dao.insertRuleWithTargets(copy, original.sortedTargets)
+    }
 
     suspend fun addAppToRule(
         ruleId: Long,

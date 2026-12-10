@@ -104,5 +104,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：149 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 25、RuleBackup 6、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 8、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 7、RulePatternValidation 13、HistoryClearPrompt 5、RuleVisibilityFilter 5、BackupImportSummary 5、TargetRemovalPrompt 6）
+- 单元测试：155 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 27、RuleBackup 6、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 7、RulePatternValidation 13、HistoryClearPrompt 5、RuleVisibilityFilter 5、BackupImportSummary 5、TargetRemovalPrompt 6）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）

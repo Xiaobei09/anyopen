@@ -553,6 +553,13 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                         navController.popBackStack()
                                     }
                                 },
+                                onDuplicateRule = { id ->
+                                    viewModel.duplicateRule(id) { newId ->
+                                        navController.navigate("rule_detail/$newId") {
+                                            popUpTo(ROUTE_RULE_DETAIL) { inclusive = true }
+                                        }
+                                    }
+                                },
                                 onAddApp = { pkg, act ->
                                     viewModel.addAppToRule(
                                         ruleId = ruleId,

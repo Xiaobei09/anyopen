@@ -513,6 +513,55 @@ class AnyOpenRepositoryTest {
         assertFalse(repository.getAllRulesOnce().single().rule.enabled)
     }
 
+    @Test
+    fun `duplicating a rule copies targets overrides and default state`() = runTest {
+        val ruleId = repository.createRule(customRule("图片"))
+        repository.addAppToRule(
+            ruleId,
+            "com.example.default",
+            activityName = "com.example.default.Open",
+            customOverrideMime = "image/png",
+            customForwardMode = ForwardActionMode.FORCE_VIEW.name,
+            setAsDefault = true
+        )
+        repository.addAppToRule(ruleId, "com.example.other")
+        repository.updateRule(
+            repository.observeRuleById(ruleId).first()!!.rule.copy(autoLaunch = true)
+        )
+
+        val copyId = repository.duplicateRule(ruleId)!!
+        val copy = db.anyOpenDao().getRuleByIdOnce(copyId)!!
+
+        assertEquals("图片 副本", copy.rule.name)
+        assertFalse(copy.rule.enabled)
+        assertFalse(copy.rule.isPreset)
+        assertTrue(copy.rule.autoLaunch)
+        assertEquals(
+            listOf("com.example.default", "com.example.other"),
+            copy.sortedTargets.map { it.packageName }
+        )
+        val defaultTarget = copy.sortedTargets.first()
+        assertTrue(defaultTarget.isDefault)
+        assertEquals("com.example.default.Open", defaultTarget.activityName)
+        assertEquals("image/png", defaultTarget.customOverrideMime)
+        assertEquals(ForwardActionMode.FORCE_VIEW.name, defaultTarget.customForwardMode)
+        assertEquals(listOf(0, 1), copy.sortedTargets.map { it.sortOrder })
+    }
+
+    @Test
+    fun `duplicating twice numbers the copy names`() = runTest {
+        val ruleId = repository.createRule(customRule("图片"))
+
+        repository.duplicateRule(ruleId)
+        val secondCopyId = repository.duplicateRule(ruleId)!!
+
+        assertEquals(
+            "图片 副本 2",
+            repository.observeRuleById(secondCopyId).first()!!.rule.name
+        )
+        assertEquals(3, repository.getAllRulesOnce().size)
+    }
+
     private fun historyEntry(index: Int) = OpenHistoryEntity(
         displayName = "entry-$index",
         uriString = "content://docs/$index",
