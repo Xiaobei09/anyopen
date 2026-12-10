@@ -152,7 +152,10 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
     var ruleEditorSeed by rememberSaveable(stateSaver = RuleEditorSeedSaver) {
         mutableStateOf(RuleEditorSeed())
     }
-    var quickAddRuleTarget by remember { mutableStateOf<RuleWithTargets?>(null) }
+    var quickAddRuleId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val quickAddRuleTarget = remember(rules, quickAddRuleId) {
+        quickAddRuleId?.let { id -> rules.firstOrNull { it.rule.id == id } }
+    }
 
     fun openCreateRuleSheet(seed: RuleEditorSeed) {
         ruleEditorSeed = seed
@@ -486,7 +489,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                     navController.navigate("rule_detail/$ruleId")
                                 },
                                 onQuickAddAppToRule = { rwt ->
-                                    quickAddRuleTarget = rwt
+                                    quickAddRuleId = rwt.rule.id
                                 },
                                 onToggleRuleEnabled = { rwt, enabled ->
                                     viewModel.updateRule(rwt.rule.copy(enabled = enabled))
@@ -675,14 +678,14 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
             installedApps = installedApps,
             alreadyAddedPackages = rwt.targets.map { it.packageName }.toSet(),
             appScanner = viewModel.appScanner,
-            onDismiss = { quickAddRuleTarget = null },
+            onDismiss = { quickAddRuleId = null },
             onSelectApp = { pkg, act ->
                 viewModel.addAppToRule(
                     ruleId = rwt.rule.id,
                     packageName = pkg,
                     activityName = act
                 )
-                quickAddRuleTarget = null
+                quickAddRuleId = null
             }
         )
     }

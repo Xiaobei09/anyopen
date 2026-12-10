@@ -95,8 +95,8 @@ fun SystemAndHistoryScreen(
 ) {
     var testUrl by rememberSaveable { mutableStateOf("https://github.com") }
     var testShareText by rememberSaveable { mutableStateOf("测试通过任意打开转发文本内容") }
-    var showRestorePresetsConfirm by remember { mutableStateOf(false) }
-    var showClearHistoryConfirm by remember { mutableStateOf(false) }
+    var showRestorePresetsConfirm by rememberSaveable { mutableStateOf(false) }
+    var showClearHistoryConfirm by rememberSaveable { mutableStateOf(false) }
     var historyDetailId by rememberSaveable { mutableStateOf<Long?>(null) }
     var historyQuery by rememberSaveable { mutableStateOf("") }
     val historyDetail = remember(history, historyDetailId) {
