@@ -94,9 +94,15 @@ class OpenRouterActivity : ComponentActivity() {
     private val bypassAutoLaunchState = mutableStateOf(false)
     private val requestIdState = mutableStateOf(0L)
 
+    // A recreated Activity (rotation, process restore) replays the same Intent. Never
+    // auto-launch again in that case: the first instance may already have dispatched,
+    // and a second launch would open the target app twice.
+    private val autoLaunchAllowedState = mutableStateOf(true)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        autoLaunchAllowedState.value = savedInstanceState == null
         handleIntent(intent)
 
         val app = application as AnyOpenApplication
@@ -110,6 +116,7 @@ class OpenRouterActivity : ComponentActivity() {
                         requestId = requestIdState.value,
                         app = app,
                         bypassAutoLaunch = bypassAutoLaunchState.value,
+                        allowAutoLaunch = autoLaunchAllowedState.value,
                         onDispatchAndFinish = { pkg, act, appLabel, ruleName, overrideMime, forwardMode ->
                             dispatchAndClose(
                                 incoming = incoming,
@@ -148,6 +155,9 @@ class OpenRouterActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        // A fresh open/share request is allowed to auto-launch even if this instance
+        // was originally restored from saved state.
+        autoLaunchAllowedState.value = true
         handleIntent(intent)
     }
 
@@ -246,6 +256,7 @@ private fun OpenRouterOverlay(
     requestId: Long,
     app: AnyOpenApplication,
     bypassAutoLaunch: Boolean,
+    allowAutoLaunch: Boolean,
     onDispatchAndFinish: (
         pkg: String,
         act: String,
@@ -282,7 +293,12 @@ private fun OpenRouterOverlay(
         val topRule = matches.firstOrNull()?.ruleWithTargets
         if (topRule != null) {
             // Check Auto-Launch
-            if (!bypassAutoLaunch && topRule.rule.autoLaunch && topRule.sortedTargets.isNotEmpty()) {
+            if (
+                allowAutoLaunch &&
+                !bypassAutoLaunch &&
+                topRule.rule.autoLaunch &&
+                topRule.sortedTargets.isNotEmpty()
+            ) {
                 val chosen = topRule.sortedTargets.firstOrNull { it.isDefault }
                     ?: topRule.sortedTargets.first()
                 val label = app.appScanner.getAppLabel(chosen.packageName)
