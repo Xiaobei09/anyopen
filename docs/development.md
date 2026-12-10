@@ -61,6 +61,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 22 | 应用内图标与桌面表现不一致：自适应图标按 108dp 全幅绘制，桌面只显示中央 72dp，应用内偏小；启动图标前景底色与背景不一致出现浅色方块，单色图标字形偏大 | 1be7351 | dc65228 | 手工：桌面与应用库对比同一自适应应用图标，字形占比应一致；Android 13+ 开启主题图标后单色字形应与彩色同比例；桌面图标不应出现比背景更浅的方块 |
 | 23 | 启用「只看已停用」后，若停用规则被全部重新启用，筛选项隐藏但筛选仍生效，列表保持空白且无法退出 | 1be7351 | 3744dc8 | 手工：开启「只看已停用」，在规则详情启用最后一条停用规则后返回列表，筛选项应仍然可见并可点击关闭（Compose 条件渲染，未做 UI 自动化） |
 | 24 | 应用库的搜索与筛选没有结果计数，空结果没有重置入口；搜索词、分类筛选、历史搜索与测试输入在旋转屏幕或切换标签后丢失 | 1be7351 | 3744dc8 | `AppLibrarySummaryTest`（9 例）；手工：筛选应用后旋转屏幕、切到规则页再返回，搜索词与筛选项应保留 |
+| 25 | 应用库与选择器按小写字符串排序，中文应用名落在 Unicode 码点顺序，与桌面启动器的拼音顺序不一致 | 1be7351 | 909b7b5 | `AppLabelOrderTest`（4 例：拼音、英文大小写、大小写等价、用户/系统分组）；手工：对比桌面应用抽屉与应用库，常见中文应用顺序应一致 |
 
 ## 加固与优化记录
 
@@ -114,5 +115,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：181 个（IntentEngine 13、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 27、RuleBackup 6、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryRuleDraft 11、RuleHistoryHits 4、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 7、RulePatternValidation 13、HistoryClearPrompt 5、RuleVisibilityFilter 5、BackupImportSummary 5、TargetRemovalPrompt 6、AppLibrarySummary 9）
+- 单元测试：185 个（IntentEngine 13、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 27、RuleBackup 6、DatabaseMigration 2、InstalledAppScanner 2、AppLabelOrder 4、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryRuleDraft 11、RuleHistoryHits 4、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 7、RulePatternValidation 13、HistoryClearPrompt 5、RuleVisibilityFilter 5、BackupImportSummary 5、TargetRemovalPrompt 6、AppLibrarySummary 9）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
