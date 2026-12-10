@@ -1,5 +1,7 @@
 package com.rt334.anyopen
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -65,10 +67,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.rt334.anyopen.data.backup.RuleBackupCodec
 import com.rt334.anyopen.data.model.MatchCategory
+import com.rt334.anyopen.data.model.OpenHistoryEntity
 import com.rt334.anyopen.data.model.OpenRuleEntity
 import com.rt334.anyopen.data.model.RuleWithTargets
 import com.rt334.anyopen.engine.InstalledAppInfo
 import com.rt334.anyopen.engine.TestIntentSamples
+import com.rt334.anyopen.ui.HistoryEntryActions
 import com.rt334.anyopen.ui.components.AppPickerBottomSheet
 import com.rt334.anyopen.ui.components.RuleEditorSheet
 import com.rt334.anyopen.ui.screens.AppsLibraryScreen
@@ -249,6 +253,13 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
             putExtra(OpenRouterActivity.EXTRA_BYPASS_AUTO_LAUNCH, true)
         }
         context.startActivity(testIntent)
+    }
+
+    fun copyHistoryEntry(entry: OpenHistoryEntity) {
+        val text = HistoryEntryActions.copyText(entry) ?: return
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        clipboard?.setPrimaryClip(ClipData.newPlainText("任意打开原始 URI", text))
+        Toast.makeText(context, "已复制原始 URI", Toast.LENGTH_SHORT).show()
     }
 
     fun ruleSampleFileUri(extension: String): Uri {
@@ -481,6 +492,10 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                 },
                                 onTestUrl = { launchUrlTest(it) },
                                 onTestShareText = { launchShareTest(it) },
+                                onCopyHistoryEntry = { copyHistoryEntry(it) },
+                                onReopenHistoryEntry = { entry ->
+                                    HistoryEntryActions.reopenUri(entry)?.let(::launchUrlTest)
+                                },
                                 onClearHistory = { viewModel.clearHistory() },
                                 onExportRules = {
                                     val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US)

@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -45,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.rt334.anyopen.data.model.OpenHistoryEntity
 import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.SystemEntryAlias
+import com.rt334.anyopen.ui.HistoryEntryActions
 import com.rt334.anyopen.ui.components.AppIconView
 import com.rt334.anyopen.ui.components.MonoBadge
 import com.rt334.anyopen.ui.theme.MonoTagStyle
@@ -61,6 +65,8 @@ fun SystemAndHistoryScreen(
     onPickFileToTest: () -> Unit,
     onTestUrl: (String) -> Unit,
     onTestShareText: (String) -> Unit,
+    onCopyHistoryEntry: (OpenHistoryEntity) -> Unit,
+    onReopenHistoryEntry: (OpenHistoryEntity) -> Unit,
     onClearHistory: () -> Unit,
     onExportRules: () -> Unit,
     onImportRules: () -> Unit,
@@ -366,6 +372,12 @@ fun SystemAndHistoryScreen(
             }
         } else {
             items(history, key = { it.id }) { entry ->
+                val copyableUri = remember(entry.uriString, entry.sourceAction) {
+                    HistoryEntryActions.copyText(entry)
+                }
+                val reopenableUri = remember(entry.uriString, entry.sourceAction) {
+                    HistoryEntryActions.reopenUri(entry)
+                }
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surface,
@@ -407,6 +419,30 @@ fun SystemAndHistoryScreen(
                                     text = timeFormatter.format(Date(entry.timestamp)),
                                     style = MonoTagStyle,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        if (copyableUri != null) {
+                            IconButton(
+                                onClick = { onCopyHistoryEntry(entry) },
+                                modifier = Modifier.testTag("history_copy_${entry.id}")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.ContentCopy,
+                                    contentDescription = "复制原始 URI",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        if (reopenableUri != null) {
+                            IconButton(
+                                onClick = { onReopenHistoryEntry(entry) },
+                                modifier = Modifier.testTag("history_reopen_${entry.id}")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                    contentDescription = "再次选择应用打开",
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
