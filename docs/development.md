@@ -76,6 +76,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 选择器标签预取 | 1235c48 | 命中规则的固定目标应用名在 IO 线程批量解析，组合期不再触发 `PackageManager` IPC |
 | CI 缓存 Robolectric SDK | b457ec5 | 缓存 `~/.m2` 下的 `android-all-instrumented`，避免运行时下载抖动造成假红 |
 | 应用扫描失败提示 | 21eea51 | 应用库在扫描失败时显示横幅并可一键重试；`AnyOpenViewModelTest` 覆盖错误标志与重试清除 |
+| 规则详情标签预取 | 9a8d7d4 | 详情页缺失的目标标签在 IO 线程解析；选择器点击回调不再兜底查询 `PackageManager` |
 
 ## 测试基线
 
