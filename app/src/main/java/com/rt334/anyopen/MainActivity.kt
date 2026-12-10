@@ -75,6 +75,7 @@ import com.rt334.anyopen.engine.InstalledAppInfo
 import com.rt334.anyopen.engine.MatchPatternTokens
 import com.rt334.anyopen.engine.TestIntentSamples
 import com.rt334.anyopen.ui.HistoryEntryActions
+import com.rt334.anyopen.ui.HistoryRuleDraftBuilder
 import com.rt334.anyopen.ui.components.AppPickerBottomSheet
 import com.rt334.anyopen.ui.components.RuleEditorSheet
 import com.rt334.anyopen.ui.screens.AppsLibraryScreen
@@ -146,6 +147,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
 
     var showCreateRuleSheet by remember { mutableStateOf(false) }
     var preselectedAppForNewRule by remember { mutableStateOf<InstalledAppInfo?>(null) }
+    var preselectedHistoryForNewRule by remember { mutableStateOf<OpenHistoryEntity?>(null) }
     var quickAddRuleTarget by remember { mutableStateOf<RuleWithTargets?>(null) }
 
     LifecycleResumeEffect(Unit) {
@@ -419,6 +421,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                         FloatingActionButton(
                             onClick = {
                                 preselectedAppForNewRule = null
+                                preselectedHistoryForNewRule = null
                                 showCreateRuleSheet = true
                             },
                             containerColor = MaterialTheme.colorScheme.primary,
@@ -457,6 +460,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                 },
                                 onCreateNewRule = {
                                     preselectedAppForNewRule = null
+                                    preselectedHistoryForNewRule = null
                                     showCreateRuleSheet = true
                                 },
                                 onPickFileToTest = {
@@ -478,6 +482,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                 },
                                 onCreateRuleForApp = { appInfo ->
                                     preselectedAppForNewRule = appInfo
+                                    preselectedHistoryForNewRule = null
                                     showCreateRuleSheet = true
                                 }
                             )
@@ -502,6 +507,11 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                 },
                                 onClearHistory = { viewModel.clearHistory() },
                                 onDeleteHistoryEntry = { viewModel.deleteHistoryEntry(it.id) },
+                                onCreateRuleFromHistory = { entry ->
+                                    preselectedAppForNewRule = null
+                                    preselectedHistoryForNewRule = entry
+                                    showCreateRuleSheet = true
+                                },
                                 onExportRules = {
                                     val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US)
                                         .format(java.util.Date())
@@ -588,13 +598,22 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
 
     if (showCreateRuleSheet) {
         val preApp = preselectedAppForNewRule
+        val historyEntry = preselectedHistoryForNewRule
+        val historyDraft = historyEntry?.let { HistoryRuleDraftBuilder.from(it) }
         RuleEditorSheet(
             existingRule = null,
             existingRules = rules,
-            initialName = if (preApp != null) "${preApp.label} 专属打开方式" else "",
+            initialName = when {
+                preApp != null -> "${preApp.label} 专属打开方式"
+                historyDraft != null -> historyDraft.name
+                else -> ""
+            },
+            initialCategory = historyDraft?.category ?: MatchCategory.EXTENSION,
+            initialPattern = historyDraft?.pattern.orEmpty(),
             onDismiss = {
                 showCreateRuleSheet = false
                 preselectedAppForNewRule = null
+                preselectedHistoryForNewRule = null
             },
             onSave = { name, category, pattern, sourceAction, overrideMime, forwardMode, autoLaunch, iconKey ->
                 viewModel.createRule(
@@ -607,15 +626,17 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                     autoLaunch = autoLaunch,
                     iconKey = iconKey
                 ) { newId ->
-                    if (preApp != null) {
+                    val packageToAdd = preApp?.packageName ?: historyEntry?.targetPackageName
+                    if (packageToAdd != null) {
                         viewModel.addAppToRule(
                             ruleId = newId,
-                            packageName = preApp.packageName
+                            packageName = packageToAdd
                         )
                     }
                 }
                 showCreateRuleSheet = false
                 preselectedAppForNewRule = null
+                preselectedHistoryForNewRule = null
             }
         )
     }

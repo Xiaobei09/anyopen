@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -60,6 +61,7 @@ import com.rt334.anyopen.ui.HistoryClearPrompt
 import com.rt334.anyopen.ui.HistoryDateGrouping
 import com.rt334.anyopen.ui.HistoryEntryActions
 import com.rt334.anyopen.ui.HistoryQueryFilter
+import com.rt334.anyopen.ui.HistoryRuleDraftBuilder
 import com.rt334.anyopen.ui.components.AppIconView
 import com.rt334.anyopen.ui.components.MonoBadge
 import com.rt334.anyopen.ui.theme.MonoTagStyle
@@ -81,6 +83,7 @@ fun SystemAndHistoryScreen(
     onReopenHistoryEntry: (OpenHistoryEntity) -> Unit,
     onClearHistory: () -> Unit,
     onDeleteHistoryEntry: (OpenHistoryEntity) -> Unit,
+    onCreateRuleFromHistory: (OpenHistoryEntity) -> Unit,
     onExportRules: () -> Unit,
     onImportRules: () -> Unit,
     onRestorePresets: () -> Unit,
@@ -662,6 +665,27 @@ fun SystemAndHistoryScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    val draft = HistoryRuleDraftBuilder.from(entry)
+                    if (draft != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        OutlinedButton(
+                            onClick = {
+                                historyDetail = null
+                                onCreateRuleFromHistory(entry)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("history_create_rule")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("以此记录新建规则")
+                        }
+                    }
                 }
             },
             confirmButton = {
