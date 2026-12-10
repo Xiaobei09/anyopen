@@ -63,6 +63,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 24 | 应用库的搜索与筛选没有结果计数，空结果没有重置入口；搜索词、分类筛选、历史搜索与测试输入在旋转屏幕或切换标签后丢失 | 1be7351 | 3744dc8 | `AppLibrarySummaryTest`（9 例）；手工：筛选应用后旋转屏幕、切到规则页再返回，搜索词与筛选项应保留 |
 | 25 | 应用库与选择器按小写字符串排序，中文应用名落在 Unicode 码点顺序，与桌面启动器的拼音顺序不一致 | 1be7351 | 909b7b5 | `AppLabelOrderTest`（4 例：拼音、英文大小写、大小写等价、用户/系统分组）；手工：对比桌面应用抽屉与应用库，常见中文应用顺序应一致 |
 | 26 | 历史记录的搜索框带浮动标签、缺少前置图标，圆角与清空按钮尺寸也和规则/应用库不一致；无匹配结果时只有一句提示，没有清空入口 | 1be7351 | c51af3a | 手工：对比三处搜索框，应为同一构图；输入无匹配关键词后应显示查询词并可一键清空（纯 UI，无逻辑分支可断言） |
+| 27 | 规则备份只包含打开方式与目标应用，换机或恢复后四个系统接管入口仍需手动重设 | 14277d0 | fd164f3 | `RuleBackupTest`（别名往返、旧备份兼容、非布尔值忽略、无别名不写字段）与 `BackupImportSummaryTest`（恢复数量拼接）；手工：导出备份后关闭一个入口，再导入同一备份，入口应恢复 |
 
 ## 加固与优化记录
 
@@ -116,5 +117,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：185 个（IntentEngine 13、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 27、RuleBackup 6、DatabaseMigration 2、InstalledAppScanner 2、AppLabelOrder 4、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryRuleDraft 11、RuleHistoryHits 4、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 7、RulePatternValidation 13、HistoryClearPrompt 5、RuleVisibilityFilter 5、BackupImportSummary 5、TargetRemovalPrompt 6、AppLibrarySummary 9）
+- 单元测试：191 个（IntentEngine 13、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 27、RuleBackup 10、DatabaseMigration 2、InstalledAppScanner 2、AppLabelOrder 4、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryRuleDraft 11、RuleHistoryHits 4、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 7、RulePatternValidation 13、HistoryClearPrompt 5、RuleVisibilityFilter 5、BackupImportSummary 7、TargetRemovalPrompt 6、AppLibrarySummary 9）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
