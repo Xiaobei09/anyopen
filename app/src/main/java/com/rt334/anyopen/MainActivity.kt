@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.MimeTypeMap
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -42,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +63,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.rt334.anyopen.data.backup.RuleBackupCodec
 import com.rt334.anyopen.data.model.MatchCategory
 import com.rt334.anyopen.data.model.OpenRuleEntity
 import com.rt334.anyopen.data.model.RuleWithTargets
@@ -75,6 +78,11 @@ import com.rt334.anyopen.ui.screens.SystemAndHistoryScreen
 import com.rt334.anyopen.ui.theme.AnyOpenTheme
 import com.rt334.anyopen.ui.viewmodel.AnyOpenViewModel
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val ROUTE_RULES = "routes"
 private const val ROUTE_APPS = "apps"
@@ -153,6 +161,70 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                 putExtra(OpenRouterActivity.EXTRA_BYPASS_AUTO_LAUNCH, true)
             }
             context.startActivity(testIntent)
+        }
+    }
+
+    val coroutineScope = rememberCoroutineScope()
+
+    // SAF export: write the JSON backup to a user-chosen document.
+    val exportRulesLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val payload = RuleBackupCodec.encode(rules)
+            coroutineScope.launch {
+                val written = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use {
+                            it.write(payload)
+                        } ?: error("no output stream")
+                    }.isSuccess
+                }
+                Toast.makeText(
+                    context,
+                    if (written) "已导出 ${rules.size} 条规则" else "导出失败，请重试",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    // SAF import: append decoded backups as custom rules.
+    val importRulesLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            coroutineScope.launch {
+                val decoded = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)
+                            ?.bufferedReader()
+                            ?.use { it.readText() }
+                            ?.let(RuleBackupCodec::decode)
+                    }.getOrNull()
+                }
+                when {
+                    decoded == null -> Toast.makeText(
+                        context,
+                        "无法识别备份文件",
+                        Toast.LENGTH_SHORT
+                    ).show()
+
+                    decoded.isEmpty() -> Toast.makeText(
+                        context,
+                        "备份中没有可导入的规则",
+                        Toast.LENGTH_SHORT
+                    ).show()
+
+                    else -> viewModel.importRules(decoded) { count ->
+                        Toast.makeText(
+                            context,
+                            "已导入 $count 条规则",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
         }
     }
 
@@ -407,7 +479,21 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                 },
                                 onTestUrl = { launchUrlTest(it) },
                                 onTestShareText = { launchShareTest(it) },
-                                onClearHistory = { viewModel.clearHistory() }
+                                onClearHistory = { viewModel.clearHistory() },
+                                onExportRules = {
+                                    val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US)
+                                        .format(java.util.Date())
+                                    exportRulesLauncher.launch("anyopen-rules-$stamp.json")
+                                },
+                                onImportRules = {
+                                    importRulesLauncher.launch(
+                                        arrayOf(
+                                            "application/json",
+                                            "text/plain",
+                                            "application/octet-stream"
+                                        )
+                                    )
+                                }
                             )
                         }
 

@@ -3,6 +3,8 @@ package com.rt334.anyopen.data.repository
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.rt334.anyopen.data.backup.BackupRule
+import com.rt334.anyopen.data.backup.BackupTarget
 import com.rt334.anyopen.data.local.AnyOpenDatabase
 import com.rt334.anyopen.data.model.ForwardActionMode
 import com.rt334.anyopen.data.model.MatchCategory
@@ -227,6 +229,77 @@ class AnyOpenRepositoryTest {
         )
 
         assertEquals(listOf(3L, 2L, 1L), rule.sortedTargets.map { it.id })
+    }
+
+    @Test
+    fun `imported rules are custom and keep target ordering`() = runTest {
+        repository.ensureDefaultPresetsSeeded()
+
+        val imported = repository.importRules(
+            listOf(
+                BackupRule(
+                    name = "导入笔记",
+                    category = MatchCategory.EXTENSION.name,
+                    pattern = "md",
+                    targets = listOf(
+                        BackupTarget(packageName = "com.example.editor", isDefault = true, sortOrder = 4),
+                        BackupTarget(
+                            packageName = "com.example.browser",
+                            activityName = "com.example.browser.ViewActivity",
+                            customOverrideMime = "text/plain",
+                            customForwardMode = ForwardActionMode.FORCE_SEND.name,
+                            sortOrder = 9
+                        )
+                    )
+                ),
+                BackupRule(
+                    name = "导入链接",
+                    category = MatchCategory.URL_SCHEME.name,
+                    pattern = "magnet"
+                )
+            )
+        )
+
+        assertEquals(2, imported)
+        val all = repository.getAllRulesOnce()
+        assertEquals(11, all.size)
+        assertEquals(9, all.count { it.rule.isPreset })
+
+        val notes = all.single { it.rule.name == "导入笔记" }
+        assertFalse(notes.rule.isPreset)
+        assertEquals(MatchCategory.EXTENSION.name, notes.rule.matchCategory)
+        assertEquals(
+            listOf("com.example.editor", "com.example.browser"),
+            notes.sortedTargets.map { it.packageName }
+        )
+        assertTrue(notes.sortedTargets.first().isDefault)
+        assertEquals(listOf(0, 1), notes.sortedTargets.map { it.sortOrder })
+        assertEquals(
+            ForwardActionMode.FORCE_SEND.name,
+            notes.sortedTargets.last().customForwardMode
+        )
+
+        val link = all.single { it.rule.name == "导入链接" }
+        assertEquals(MatchCategory.URL_SCHEME.name, link.rule.matchCategory)
+        assertTrue(link.targets.isEmpty())
+    }
+
+    @Test
+    fun `importing twice appends duplicates without replacing existing rules`() = runTest {
+        val backup = listOf(
+            BackupRule(
+                name = "重复导入",
+                category = MatchCategory.SHARE_ACTION.name,
+                pattern = "text/plain"
+            )
+        )
+
+        assertEquals(1, repository.importRules(backup))
+        assertEquals(1, repository.importRules(backup))
+
+        val all = repository.getAllRulesOnce()
+        assertEquals(2, all.size)
+        assertTrue(all.all { it.rule.name == "重复导入" && !it.rule.isPreset })
     }
 
     private fun historyEntry(index: Int) = OpenHistoryEntity(

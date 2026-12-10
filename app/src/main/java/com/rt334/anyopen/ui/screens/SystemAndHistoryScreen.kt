@@ -62,6 +62,8 @@ fun SystemAndHistoryScreen(
     onTestUrl: (String) -> Unit,
     onTestShareText: (String) -> Unit,
     onClearHistory: () -> Unit,
+    onExportRules: () -> Unit,
+    onImportRules: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var testUrl by remember { mutableStateOf("https://github.com") }
@@ -250,6 +252,59 @@ fun SystemAndHistoryScreen(
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Icon(Icons.Filled.Share, contentDescription = "测试分享")
+                        }
+                    }
+                }
+            }
+        }
+
+        // Rules backup / restore
+        item(key = "backup_section") {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "规则备份与迁移",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "导出包含全部打开方式与目标应用配置的 JSON；导入会作为自定义规则追加，不会覆盖现有规则。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onExportRules,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(46.dp)
+                                .testTag("export_rules_button"),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("导出规则")
+                        }
+                        OutlinedButton(
+                            onClick = onImportRules,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(46.dp)
+                                .testTag("import_rules_button"),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("导入规则")
                         }
                     }
                 }

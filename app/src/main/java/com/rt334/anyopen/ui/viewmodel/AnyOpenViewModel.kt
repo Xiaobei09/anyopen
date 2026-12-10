@@ -3,6 +3,7 @@ package com.rt334.anyopen.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.rt334.anyopen.data.backup.BackupRule
 import com.rt334.anyopen.data.model.ForwardActionMode
 import com.rt334.anyopen.data.model.MatchCategory
 import com.rt334.anyopen.data.model.OpenHistoryEntity
@@ -188,6 +189,13 @@ class AnyOpenViewModel(
     fun moveTarget(ruleId: Long, targetId: Long, offset: Int) {
         viewModelScope.launch {
             repository.moveTarget(ruleId, targetId, offset)
+        }
+    }
+
+    fun importRules(rules: List<BackupRule>, onImported: (Int) -> Unit = {}) {
+        viewModelScope.launch {
+            val imported = repository.importRules(rules)
+            onImported(imported)
         }
     }
 

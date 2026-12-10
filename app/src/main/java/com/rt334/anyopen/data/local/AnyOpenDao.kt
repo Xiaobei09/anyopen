@@ -66,6 +66,19 @@ interface AnyOpenDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTarget(target: RuleTargetAppEntity): Long
 
+    /**
+     * Imports one rule with its targets atomically. Target ids are regenerated and
+     * sort orders follow the imported list order.
+     */
+    @Transaction
+    suspend fun insertRuleWithTargets(rule: OpenRuleEntity, targets: List<RuleTargetAppEntity>): Long {
+        val ruleId = insertRule(rule)
+        targets.forEachIndexed { index, target ->
+            insertTarget(target.copy(id = 0, ruleId = ruleId, sortOrder = index))
+        }
+        return ruleId
+    }
+
     @Update
     suspend fun updateTarget(target: RuleTargetAppEntity)
 

@@ -1,5 +1,6 @@
 package com.rt334.anyopen.data.repository
 
+import com.rt334.anyopen.data.backup.BackupRule
 import com.rt334.anyopen.data.local.AnyOpenDao
 import com.rt334.anyopen.data.local.PresetSeedStore
 import com.rt334.anyopen.data.model.ForwardActionMode
@@ -190,6 +191,41 @@ class AnyOpenRepository(
 
     suspend fun moveTarget(ruleId: Long, targetId: Long, offset: Int): Boolean =
         dao.moveTargetOrder(ruleId, targetId, offset)
+
+    /**
+     * Appends every backup rule as a custom rule. Imported rules never become
+     * presets, so deleting them cannot resurrect the built-in set.
+     */
+    suspend fun importRules(rules: List<BackupRule>): Int {
+        var imported = 0
+        rules.forEach { backup ->
+            val rule = OpenRuleEntity(
+                name = backup.name,
+                matchCategory = backup.category,
+                matchPattern = backup.pattern,
+                sourceAction = backup.sourceAction,
+                overrideMimeType = backup.overrideMime,
+                forwardActionMode = backup.forwardMode,
+                autoLaunch = backup.autoLaunch,
+                iconKey = backup.iconKey,
+                isPreset = false
+            )
+            val targets = backup.targets.map { target ->
+                RuleTargetAppEntity(
+                    ruleId = 0,
+                    packageName = target.packageName,
+                    activityName = target.activityName,
+                    customOverrideMime = target.customOverrideMime,
+                    customForwardMode = target.customForwardMode,
+                    isDefault = target.isDefault,
+                    sortOrder = target.sortOrder
+                )
+            }
+            dao.insertRuleWithTargets(rule, targets)
+            imported++
+        }
+        return imported
+    }
 
     suspend fun updateTargetOverrides(
         target: RuleTargetAppEntity,
