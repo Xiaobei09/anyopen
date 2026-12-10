@@ -497,6 +497,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                     HistoryEntryActions.reopenUri(entry)?.let(::launchUrlTest)
                                 },
                                 onClearHistory = { viewModel.clearHistory() },
+                                onDeleteHistoryEntry = { viewModel.deleteHistoryEntry(it.id) },
                                 onExportRules = {
                                     val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US)
                                         .format(java.util.Date())

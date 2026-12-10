@@ -1,6 +1,7 @@
 package com.rt334.anyopen.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,12 +10,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Close
@@ -71,6 +76,7 @@ fun SystemAndHistoryScreen(
     onCopyHistoryEntry: (OpenHistoryEntity) -> Unit,
     onReopenHistoryEntry: (OpenHistoryEntity) -> Unit,
     onClearHistory: () -> Unit,
+    onDeleteHistoryEntry: (OpenHistoryEntity) -> Unit,
     onExportRules: () -> Unit,
     onImportRules: () -> Unit,
     onRestorePresets: () -> Unit,
@@ -79,6 +85,7 @@ fun SystemAndHistoryScreen(
     var testUrl by remember { mutableStateOf("https://github.com") }
     var testShareText by remember { mutableStateOf("测试通过任意打开转发文本内容") }
     var showRestorePresetsConfirm by remember { mutableStateOf(false) }
+    var historyDetail by remember { mutableStateOf<OpenHistoryEntity?>(null) }
     var historyQuery by remember { mutableStateOf("") }
     val timeFormatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
     val filteredHistory = remember(history, historyQuery) {
@@ -449,7 +456,9 @@ fun SystemAndHistoryScreen(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { historyDetail = entry }
                 ) {
                     Row(
                         modifier = Modifier
@@ -544,6 +553,71 @@ fun SystemAndHistoryScreen(
             dismissButton = {
                 TextButton(onClick = { showRestorePresetsConfirm = false }) {
                     Text("取消")
+                }
+            }
+        )
+    }
+
+    historyDetail?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { historyDetail = null },
+            title = {
+                Text(
+                    text = entry.displayName,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 320.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    SelectionContainer {
+                        Text(
+                            text = entry.uriString,
+                            style = MonoTagStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        text = "来源动作：${entry.sourceAction} · ${timeFormatter.format(Date(entry.timestamp))}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "MIME：${entry.overrideMimeUsed.ifBlank { entry.mimeType }}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "目标应用：${entry.targetAppName}（${entry.targetPackageName}）",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "命中规则：${entry.matchedRuleName}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        historyDetail = null
+                        onDeleteHistoryEntry(entry)
+                    },
+                    modifier = Modifier.testTag("history_delete_confirm")
+                ) {
+                    Text("删除记录", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { historyDetail = null }) {
+                    Text("关闭")
                 }
             }
         )

@@ -189,4 +189,7 @@ interface AnyOpenDao {
 
     @Query("DELETE FROM open_history")
     suspend fun clearHistory()
+
+    @Query("DELETE FROM open_history WHERE id = :id")
+    suspend fun deleteHistoryById(id: Long)
 }

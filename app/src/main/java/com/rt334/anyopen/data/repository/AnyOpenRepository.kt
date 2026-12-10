@@ -166,6 +166,8 @@ class AnyOpenRepository(
 
     suspend fun clearHistory() = dao.clearHistory()
 
+    suspend fun deleteHistoryEntry(id: Long) = dao.deleteHistoryById(id)
+
     /**
      * Custom rules are shown newest-first, while presets keep the fixed order they
      * were seeded in (text, image, video, ... , catch-all).
