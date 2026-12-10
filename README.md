@@ -76,6 +76,11 @@ export KEY_PASSWORD=...
 Release 默认开启 R8 代码与资源收缩，产物约 1.7MB；Room 中持久化的枚举名
 （`MatchCategory`、`ForwardActionMode`）通过 `proguard-rules.pro` 的 keep 规则保持稳定。
 
+## 持续集成
+
+`.github/workflows/android.yml` 在 push 与 PR 时运行单元测试、lint 和 Debug 构建，
+失败时上传测试与 lint 报告。
+
 ## 开源协议
 
 本项目基于 [MIT License](LICENSE) 开源。
