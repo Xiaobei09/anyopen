@@ -49,6 +49,9 @@ class AnyOpenViewModel(
     private val _isScanningApps = MutableStateFlow(true)
     val isScanningApps: StateFlow<Boolean> = _isScanningApps.asStateFlow()
 
+    private val _scanError = MutableStateFlow(false)
+    val scanError: StateFlow<Boolean> = _scanError.asStateFlow()
+
     private val _aliasStates = MutableStateFlow(aliasManager.getAllStates())
     val aliasStates: StateFlow<Map<SystemEntryAlias, Boolean>> = _aliasStates.asStateFlow()
 
@@ -79,6 +82,9 @@ class AnyOpenViewModel(
                 if (scanned != null) {
                     _installedApps.value = scanned
                     lastScanAt = System.currentTimeMillis()
+                    _scanError.value = false
+                } else {
+                    _scanError.value = true
                 }
             } finally {
                 _isScanningApps.value = false

@@ -126,6 +126,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
     val rules by viewModel.rulesWithTargets.collectAsStateWithLifecycle()
     val installedApps by viewModel.installedApps.collectAsStateWithLifecycle()
     val isScanningApps by viewModel.isScanningApps.collectAsStateWithLifecycle()
+    val scanFailed by viewModel.scanError.collectAsStateWithLifecycle()
     val history by viewModel.openHistory.collectAsStateWithLifecycle()
     val aliasStates by viewModel.aliasStates.collectAsStateWithLifecycle()
 
@@ -379,6 +380,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                             AppsLibraryScreen(
                                 installedApps = installedApps,
                                 isScanning = isScanningApps,
+                                scanFailed = scanFailed,
                                 rules = rules,
                                 appScanner = viewModel.appScanner,
                                 onRefreshApps = { viewModel.refreshInstalledApps(force = true) },

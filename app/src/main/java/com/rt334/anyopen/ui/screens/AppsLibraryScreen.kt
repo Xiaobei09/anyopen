@@ -38,6 +38,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,6 +71,7 @@ private enum class AppLibraryFilter(val label: String) {
 fun AppsLibraryScreen(
     installedApps: List<InstalledAppInfo>,
     isScanning: Boolean,
+    scanFailed: Boolean,
     rules: List<RuleWithTargets>,
     appScanner: InstalledAppScanner,
     onRefreshApps: () -> Unit,
@@ -171,6 +173,37 @@ fun AppsLibraryScreen(
         }
 
         Spacer(modifier = Modifier.height(8.dp))
+
+        if (scanFailed && !isScanning) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("apps_scan_error_banner")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = if (installedApps.isEmpty()) {
+                            "应用扫描失败，列表可能为空。"
+                        } else {
+                            "应用扫描失败，当前列表可能不是最新。"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onRefreshApps) {
+                        Text("重试")
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
 
         if (isScanning && installedApps.isEmpty()) {
             Box(

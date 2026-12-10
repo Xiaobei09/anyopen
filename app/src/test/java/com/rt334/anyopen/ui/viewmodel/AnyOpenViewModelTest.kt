@@ -18,6 +18,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,6 +65,33 @@ class AnyOpenViewModelTest {
         advanceUntilIdle()
 
         assertEquals(2, scanner.calls)
+    }
+
+    @Test
+    fun `failed scan exposes the error flag`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val scanner = FakeScanner(context).apply { failNext = true }
+        val viewModel = AnyOpenViewModel(repository, scanner, aliasManager)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.scanError.value)
+        assertTrue(viewModel.installedApps.value.isEmpty())
+        assertFalse(viewModel.isScanningApps.value)
+    }
+
+    @Test
+    fun `successful retry clears the scan error`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val scanner = FakeScanner(context).apply { failNext = true }
+        val viewModel = AnyOpenViewModel(repository, scanner, aliasManager)
+        advanceUntilIdle()
+        assertTrue(viewModel.scanError.value)
+
+        viewModel.refreshInstalledApps()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.scanError.value)
+        assertEquals(1, viewModel.installedApps.value.size)
     }
 
     @Test
