@@ -134,4 +134,57 @@ class RuleBackupTest {
         assertNull(RuleBackupCodec.decodeWithReport("not json"))
         assertNull(RuleBackupCodec.decodeWithReport("""{"version":99,"rules":[]}"""))
     }
+
+    @Test
+    fun `encode and decode round trip preserves alias states`() {
+        val rules = listOf(rule(id = 1, category = MatchCategory.EXTENSION, pattern = "md"))
+
+        val decoded = RuleBackupCodec.decodeWithReport(
+            RuleBackupCodec.encode(
+                rules,
+                aliases = mapOf("FILE_VIEW" to true, "FILE_EDIT" to false)
+            )
+        )
+
+        assertEquals(1, decoded!!.rules.size)
+        assertEquals(mapOf("FILE_VIEW" to true, "FILE_EDIT" to false), decoded.aliases)
+    }
+
+    @Test
+    fun `legacy payloads decode with an empty alias map`() {
+        val payload = """
+            {
+              "version": 1,
+              "rules": [{"name": "md", "pattern": "md", "targets": []}]
+            }
+        """.trimIndent()
+
+        val decoded = RuleBackupCodec.decodeWithReport(payload)
+
+        assertTrue(decoded!!.aliases.isEmpty())
+    }
+
+    @Test
+    fun `non boolean alias entries are ignored`() {
+        val payload = """
+            {
+              "version": 1,
+              "rules": [{"name": "md", "pattern": "md", "targets": []}],
+              "aliases": {"FILE_VIEW": true, "WEB_LINK": "yes", "FILE_EDIT": false}
+            }
+        """.trimIndent()
+
+        val decoded = RuleBackupCodec.decodeWithReport(payload)
+
+        assertEquals(mapOf("FILE_VIEW" to true, "FILE_EDIT" to false), decoded!!.aliases)
+    }
+
+    @Test
+    fun `encode omits aliases when none are provided`() {
+        val payload = RuleBackupCodec.encode(
+            listOf(rule(id = 1, category = MatchCategory.EXTENSION, pattern = "md"))
+        )
+
+        assertFalse(payload.contains("\"aliases\""))
+    }
 }

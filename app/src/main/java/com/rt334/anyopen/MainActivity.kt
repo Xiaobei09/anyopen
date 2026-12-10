@@ -73,6 +73,7 @@ import com.rt334.anyopen.data.model.OpenRuleEntity
 import com.rt334.anyopen.data.model.RuleWithTargets
 import com.rt334.anyopen.engine.InstalledAppInfo
 import com.rt334.anyopen.engine.MatchPatternTokens
+import com.rt334.anyopen.engine.SystemEntryAlias
 import com.rt334.anyopen.engine.TestIntentSamples
 import com.rt334.anyopen.ui.HistoryEntryActions
 import com.rt334.anyopen.ui.HistoryRuleDraftBuilder
@@ -180,7 +181,8 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri: Uri? ->
         if (uri != null) {
-            val payload = RuleBackupCodec.encode(rules)
+            val aliasBackup = aliasStates.mapKeys { it.key.name }
+            val payload = RuleBackupCodec.encode(rules, aliasBackup)
             coroutineScope.launch {
                 val written = withContext(Dispatchers.IO) {
                     runCatching {
@@ -189,9 +191,14 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                         } ?: error("no output stream")
                     }.isSuccess
                 }
+                val successMessage = if (aliasBackup.isEmpty()) {
+                    "已导出 ${rules.size} 条规则"
+                } else {
+                    "已导出 ${rules.size} 条规则与 ${aliasBackup.size} 个接管入口"
+                }
                 Toast.makeText(
                     context,
-                    if (written) "已导出 ${rules.size} 条规则" else "导出失败，请重试",
+                    if (written) successMessage else "导出失败，请重试",
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -212,6 +219,17 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                             ?.let(RuleBackupCodec::decodeWithReport)
                     }.getOrNull()
                 }
+                val restoredAliases = if (decoded != null) {
+                    var restored = 0
+                    SystemEntryAlias.entries.forEach { alias ->
+                        val enabled = decoded.aliases[alias.name] ?: return@forEach
+                        viewModel.toggleSystemAlias(alias, enabled)
+                        restored++
+                    }
+                    restored
+                } else {
+                    0
+                }
                 when {
                     decoded == null -> Toast.makeText(
                         context,
@@ -220,10 +238,15 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                     ).show()
 
                     decoded.rules.isEmpty() -> {
-                        val message = if (decoded.skippedEntries > 0) {
-                            "备份中没有有效规则（跳过 ${decoded.skippedEntries} 条无效条目）"
+                        val aliasSuffix = if (restoredAliases > 0) {
+                            "，已恢复 $restoredAliases 个接管入口"
                         } else {
-                            "备份中没有可导入的规则"
+                            ""
+                        }
+                        val message = if (decoded.skippedEntries > 0) {
+                            "备份中没有有效规则（跳过 ${decoded.skippedEntries} 条无效条目）$aliasSuffix"
+                        } else {
+                            "备份中没有可导入的规则$aliasSuffix"
                         }
                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                     }
@@ -235,7 +258,8 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                             BackupImportSummary.message(
                                 imported = count,
                                 duplicates = duplicates,
-                                invalid = decoded.skippedEntries
+                                invalid = decoded.skippedEntries,
+                                aliasesRestored = restoredAliases
                             ),
                             Toast.LENGTH_SHORT
                         ).show()

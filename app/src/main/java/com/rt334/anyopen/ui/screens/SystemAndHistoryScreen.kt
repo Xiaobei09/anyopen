@@ -310,7 +310,7 @@ fun SystemAndHistoryScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "导出包含全部打开方式与目标应用配置的 JSON；导入会作为自定义规则追加，完全相同的规则自动跳过，不会覆盖现有规则。删除过内置预设时，可在下方一键补回。",
+                        text = "导出包含全部打开方式、目标应用配置与接管入口开关的 JSON；导入会作为自定义规则追加，完全相同的规则自动跳过，并恢复备份中的接管入口开关，不会覆盖现有规则。删除过内置预设时，可在下方一键补回。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -326,7 +326,7 @@ fun SystemAndHistoryScreen(
                                 .testTag("export_rules_button"),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("导出规则")
+                            Text("导出备份")
                         }
                         OutlinedButton(
                             onClick = onImportRules,
@@ -336,7 +336,7 @@ fun SystemAndHistoryScreen(
                                 .testTag("import_rules_button"),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("导入规则")
+                            Text("导入备份")
                         }
                     }
                     TextButton(

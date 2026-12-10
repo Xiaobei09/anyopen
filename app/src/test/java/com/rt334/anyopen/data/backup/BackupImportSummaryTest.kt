@@ -44,4 +44,20 @@ class BackupImportSummaryTest {
             BackupImportSummary.message(imported = 0, duplicates = 2, invalid = 1)
         )
     }
+
+    @Test
+    fun `restored aliases are appended to the summary`() {
+        assertEquals(
+            "已导入 3 条规则，恢复 4 个接管入口",
+            BackupImportSummary.message(imported = 3, duplicates = 0, invalid = 0, aliasesRestored = 4)
+        )
+    }
+
+    @Test
+    fun `restored aliases follow the skipped counts`() {
+        assertEquals(
+            "已导入 1 条，跳过 2 条重复、3 条无效，恢复 2 个接管入口",
+            BackupImportSummary.message(imported = 1, duplicates = 2, invalid = 3, aliasesRestored = 2)
+        )
+    }
 }

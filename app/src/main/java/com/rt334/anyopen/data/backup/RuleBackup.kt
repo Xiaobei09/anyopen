@@ -34,7 +34,8 @@ data class BackupRule(
 /** A decoded backup plus how many entries were dropped as malformed. */
 data class BackupDecodeResult(
     val rules: List<BackupRule>,
-    val skippedEntries: Int
+    val skippedEntries: Int,
+    val aliases: Map<String, Boolean> = emptyMap()
 )
 
 /**
@@ -48,9 +49,17 @@ object RuleBackupCodec {
 
     const val VERSION = 1
 
-    fun encode(rules: List<RuleWithTargets>): String {
+    fun encode(
+        rules: List<RuleWithTargets>,
+        aliases: Map<String, Boolean> = emptyMap()
+    ): String {
         val root = JSONObject()
         root.put("version", VERSION)
+        if (aliases.isNotEmpty()) {
+            root.put("aliases", JSONObject().apply {
+                aliases.forEach { (name, enabled) -> put(name, enabled) }
+            })
+        }
 
         val ruleArray = JSONArray()
         rules.forEach { item ->
@@ -166,6 +175,18 @@ object RuleBackupCodec {
                 targets = normalizedTargets
             )
         }
-        return BackupDecodeResult(result, skippedEntries)
+        val aliases = mutableMapOf<String, Boolean>()
+        root.optJSONObject("aliases")?.let { aliasObject ->
+            val keys = aliasObject.keys()
+            while (keys.hasNext()) {
+                val name = keys.next()
+                val value = aliasObject.opt(name)
+                if (value is Boolean) {
+                    aliases[name] = value
+                }
+            }
+        }
+
+        return BackupDecodeResult(result, skippedEntries, aliases)
     }
 }
