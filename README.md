@@ -7,6 +7,8 @@
 - **双向自由绑定**
   - 按「打开方式」管理：预设常见文本/代码、图片、视频、音频、PDF/办公文档、压缩包、HTTP/HTTPS 链接、系统分享与万能兜底规则，也支持随时新建自定义扩展名、域名、协议或 MIME 规则。
   - 按「应用库」反选：浏览本机所有桌面应用与系统应用，一键勾选将其加入任意一个或多个打开方式；支持展开指定应用内部导出的 Activity，也支持手动输入包名。
+- **规则列表即时搜索**
+  - 按规则名、扩展名/MIME/协议内容、分类标签或已绑定应用名过滤，多个关键词需同时命中。
 - **半透明底部弹窗路由器 (`OpenRouterActivity`)**
   - 当外部文件管理器、聊天软件或浏览器发起打开/分享请求时，以半透明弹窗形式呈现你绑定的应用与系统原生候选应用。
   - 支持弹窗内即时添加新应用并永久记住规则。
@@ -59,6 +61,7 @@ app/src/test/java/com/rt334/anyopen/
 ├── engine/SystemAliasManagerTest.kt          # 系统 alias 契约与开关测试
 ├── engine/TestIntentSamplesTest.kt           # 自测台 URL/协议/MIME 样例测试
 ├── testing/TestFixtures.kt                   # 共享测试夹具
+├── ui/RuleQueryFilterTest.kt                 # 规则列表搜索过滤测试
 └── ui/viewmodel/AnyOpenViewModelTest.kt      # 应用扫描缓存与失败重试测试
 ```
 

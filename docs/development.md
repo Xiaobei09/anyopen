@@ -72,6 +72,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 历史记录有界化 | 447a43f | 每次写入后仅保留最新 200 条；`AnyOpenRepositoryTest.history keeps only the newest entries` |
 | 默认目标切换事务化 | 447a43f | `moveDefaultTarget` 原子清空并设置；`AnyOpenRepositoryTest.default target toggle leaves exactly one default` |
 | 应用图标与标签缓存可失效 | 74b8a43 | 监听 `PACKAGE_*` 与 `LOCALE_CHANGED`，按包或全量清理缓存；`InstalledAppScannerTest.invalidate cache refreshes a renamed app label` |
+| 规则列表即时搜索 | 98768e5 | 按规则名、匹配内容、分类/转发方式标签与已绑定应用（含应用名）过滤，多关键词需同时命中；`RuleQueryFilterTest` 覆盖空白查询、大小写、目标匹配与 AND 语义 |
 
 ## 测试基线
 
@@ -79,5 +80,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：42 个（IntentEngine 11、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 9、InstalledAppScanner 2、SystemAlias 3、ViewModel 2、AutoLaunchPolicy 6、ForwardPermissions 4）
+- 单元测试：49 个（IntentEngine 11、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 9、InstalledAppScanner 2、SystemAlias 3、ViewModel 2、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
