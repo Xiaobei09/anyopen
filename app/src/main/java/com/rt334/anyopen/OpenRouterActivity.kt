@@ -52,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +74,7 @@ import com.rt334.anyopen.engine.InstalledAppInfo
 import com.rt334.anyopen.engine.IntentEngine
 import com.rt334.anyopen.engine.MatchedRuleResult
 import com.rt334.anyopen.engine.NativeHandlerInfo
+import com.rt334.anyopen.engine.RouterRequestIdentity
 import com.rt334.anyopen.ui.components.AppIconView
 import com.rt334.anyopen.ui.components.AppPickerBottomSheet
 import com.rt334.anyopen.ui.components.MonoBadge
@@ -285,16 +287,23 @@ private fun OpenRouterOverlay(
     // chooser rows never performs a PackageManager IPC.
     var pinnedAppLabels by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
+    // Keep the user's chooser choices across rotation/process recreation. The request
+    // key distinguishes restored choices from a genuinely new open/share request.
     // null = follow the matched rule/target defaults; "" = explicitly keep the original type.
-    var selectedOverrideMime by remember { mutableStateOf<String?>(null) }
-    var selectedForwardMode by remember { mutableStateOf<ForwardActionMode?>(null) }
-    var showAddAnyAppSheet by remember { mutableStateOf(false) }
-    var rememberWhenAdding by remember { mutableStateOf(true) }
+    var selectedOverrideMime by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedForwardMode by rememberSaveable { mutableStateOf<ForwardActionMode?>(null) }
+    var showAddAnyAppSheet by rememberSaveable { mutableStateOf(false) }
+    var rememberWhenAdding by rememberSaveable { mutableStateOf(true) }
+    var handledRequestKey by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(requestId, incoming) {
         isLoading = true
-        selectedOverrideMime = null
-        selectedForwardMode = null
+        val requestKey = RouterRequestIdentity.keyOf(incoming)
+        if (handledRequestKey != requestKey) {
+            selectedOverrideMime = null
+            selectedForwardMode = null
+            handledRequestKey = requestKey
+        }
         app.repository.ensureDefaultPresetsSeeded()
         val allRules = app.repository.getAllRulesOnce()
         val matches = IntentEngine.matchRules(incoming, allRules)
