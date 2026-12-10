@@ -116,6 +116,8 @@ data class OpenHistoryEntity(
     val targetPackageName: String,
     val targetAppName: String,
     val matchedRuleName: String,
+    /** Rule id at capture time; 0 for entries written before schema v3. */
+    val matchedRuleId: Long = 0,
     val overrideMimeUsed: String = "",
     val timestamp: Long = System.currentTimeMillis()
 )

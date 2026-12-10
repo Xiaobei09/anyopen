@@ -77,7 +77,7 @@ fun SystemAndHistoryScreen(
     aliasStates: Map<SystemEntryAlias, Boolean>,
     history: List<OpenHistoryEntity>,
     appScanner: InstalledAppScanner,
-    existingRuleNames: Set<String>,
+    resolveRuleId: (OpenHistoryEntity) -> Long?,
     onToggleAlias: (SystemEntryAlias, Boolean) -> Unit,
     onPickFileToTest: () -> Unit,
     onTestUrl: (String) -> Unit,
@@ -87,7 +87,7 @@ fun SystemAndHistoryScreen(
     onClearHistory: () -> Unit,
     onDeleteHistoryEntry: (OpenHistoryEntity) -> Unit,
     onCreateRuleFromHistory: (OpenHistoryEntity) -> Unit,
-    onOpenRuleByName: (String) -> Unit,
+    onOpenRuleById: (Long) -> Unit,
     onExportRules: () -> Unit,
     onImportRules: () -> Unit,
     onRestorePresets: () -> Unit,
@@ -673,15 +673,15 @@ fun SystemAndHistoryScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     val draft = HistoryRuleDraftBuilder.from(entry)
-                    val matchedRuleExists = entry.matchedRuleName in existingRuleNames
-                    if (draft != null || matchedRuleExists) {
+                    val matchedRuleId = resolveRuleId(entry)
+                    if (draft != null || matchedRuleId != null) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (matchedRuleExists) {
+                            if (matchedRuleId != null) {
                                 OutlinedButton(
                                     onClick = {
                                         historyDetail = null
-                                        onOpenRuleByName(entry.matchedRuleName)
+                                        onOpenRuleById(matchedRuleId)
                                     },
                                     modifier = Modifier
                                         .fillMaxWidth()

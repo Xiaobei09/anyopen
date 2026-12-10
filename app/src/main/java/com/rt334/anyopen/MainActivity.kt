@@ -77,6 +77,7 @@ import com.rt334.anyopen.engine.SystemEntryAlias
 import com.rt334.anyopen.engine.TestIntentSamples
 import com.rt334.anyopen.ui.HistoryEntryActions
 import com.rt334.anyopen.ui.HistoryRuleDraftBuilder
+import com.rt334.anyopen.ui.HistoryRuleResolver
 import com.rt334.anyopen.ui.components.AppPickerBottomSheet
 import com.rt334.anyopen.ui.components.RuleEditorSheet
 import com.rt334.anyopen.ui.screens.AppsLibraryScreen
@@ -145,7 +146,6 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
     val scanFailed by viewModel.scanError.collectAsStateWithLifecycle()
     val history by viewModel.openHistory.collectAsStateWithLifecycle()
     val aliasStates by viewModel.aliasStates.collectAsStateWithLifecycle()
-    val existingRuleNames = remember(rules) { rules.map { it.rule.name }.toSet() }
 
     var showCreateRuleSheet by remember { mutableStateOf(false) }
     var preselectedAppForNewRule by remember { mutableStateOf<InstalledAppInfo?>(null) }
@@ -518,7 +518,9 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                 aliasStates = aliasStates,
                                 history = history,
                                 appScanner = viewModel.appScanner,
-                                existingRuleNames = existingRuleNames,
+                                resolveRuleId = { entry ->
+                                    HistoryRuleResolver.resolve(entry, rules)
+                                },
                                 onToggleAlias = { alias, enabled ->
                                     viewModel.toggleSystemAlias(alias, enabled)
                                 },
@@ -538,10 +540,8 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                     preselectedHistoryForNewRule = entry
                                     showCreateRuleSheet = true
                                 },
-                                onOpenRuleByName = { name ->
-                                    rules.firstOrNull { it.rule.name == name }?.let {
-                                        navController.navigate("rule_detail/${it.rule.id}")
-                                    }
+                                onOpenRuleById = { id ->
+                                    navController.navigate("rule_detail/$id")
                                 },
                                 onExportRules = {
                                     val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US)

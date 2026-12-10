@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Recreates the version 1 schema captured from the generated Room implementation,
- * then opens it through the real version 2 database to exercise the migration.
+ * then opens it through the current database to exercise every migration.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -36,7 +36,7 @@ class AnyOpenDatabaseMigrationTest {
     }
 
     @Test
-    fun `migration 1 to 2 keeps rules and enables them by default`() = runTest {
+    fun `migration from version 1 keeps rules and enables them by default`() = runTest {
         createVersion1Database()
 
         val db = openDatabase()
@@ -72,9 +72,28 @@ class AnyOpenDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun `legacy history rows survive with a zero matched rule id`() = runTest {
+        createVersion1Database()
+
+        val db = openDatabase()
+        try {
+            db.query(
+                "SELECT matchedRuleName, matchedRuleId FROM open_history",
+                null
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("旧规则", cursor.getString(0))
+                assertEquals(0L, cursor.getLong(1))
+            }
+        } finally {
+            db.close()
+        }
+    }
+
     private fun openDatabase(): AnyOpenDatabase =
         Room.databaseBuilder(context, AnyOpenDatabase::class.java, databaseName)
-            .addMigrations(AnyOpenDatabase.MIGRATION_1_2)
+            .addMigrations(AnyOpenDatabase.MIGRATION_1_2, AnyOpenDatabase.MIGRATION_2_3)
             .allowMainThreadQueries()
             .build()
 
@@ -150,6 +169,14 @@ class AnyOpenDatabaseMigrationTest {
                     "(id, ruleId, packageName, activityName, customOverrideMime, " +
                     "customForwardMode, isDefault, sortOrder, addedAt) VALUES " +
                     "(1, 1, 'com.example.legacy', '', '', '', 1, 0, 1000)"
+            )
+            legacy.execSQL(
+                "INSERT INTO open_history " +
+                    "(id, displayName, uriString, mimeType, sourceAction, " +
+                    "targetPackageName, targetAppName, matchedRuleName, " +
+                    "overrideMimeUsed, timestamp) VALUES " +
+                    "(1, '旧记录', 'https://example.com/legacy', 'text/uri-list', 'VIEW', " +
+                    "'com.example.legacy', '旧应用', '旧规则', '', 2000)"
             )
             legacy.version = 1
         } finally {

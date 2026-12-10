@@ -118,13 +118,14 @@ class OpenRouterActivity : ComponentActivity() {
                         app = app,
                         bypassAutoLaunch = bypassAutoLaunchState.value,
                         allowAutoLaunch = autoLaunchAllowedState.value,
-                        onDispatchAndFinish = { pkg, act, appLabel, ruleName, overrideMime, forwardMode ->
+                        onDispatchAndFinish = { pkg, act, appLabel, ruleName, ruleId, overrideMime, forwardMode ->
                             dispatchAndClose(
                                 incoming = incoming,
                                 targetPackage = pkg,
                                 targetActivity = act,
                                 targetAppLabel = appLabel,
                                 matchedRuleName = ruleName,
+                                matchedRuleId = ruleId,
                                 overrideMime = overrideMime,
                                 forwardMode = forwardMode
                             )
@@ -202,6 +203,7 @@ class OpenRouterActivity : ComponentActivity() {
         targetActivity: String,
         targetAppLabel: String,
         matchedRuleName: String,
+        matchedRuleId: Long,
         overrideMime: String,
         forwardMode: ForwardActionMode
     ): Boolean {
@@ -228,6 +230,7 @@ class OpenRouterActivity : ComponentActivity() {
                         targetPackageName = targetPackage,
                         targetAppName = targetAppLabel,
                         matchedRuleName = matchedRuleName,
+                        matchedRuleId = matchedRuleId,
                         overrideMimeUsed = if (overrideMime.isNotBlank()) overrideMime else result.effectiveMime
                     )
                 )
@@ -246,6 +249,7 @@ class OpenRouterActivity : ComponentActivity() {
 
 private data class PinnedCandidate(
     val target: RuleTargetAppEntity,
+    val ruleId: Long,
     val ruleName: String,
     val matchReason: String,
     val effectiveOverrideMime: String,
@@ -264,6 +268,7 @@ private fun OpenRouterOverlay(
         act: String,
         appLabel: String,
         ruleName: String,
+        ruleId: Long,
         overrideMime: String,
         forwardMode: ForwardActionMode
     ) -> Boolean,
@@ -327,6 +332,7 @@ private fun OpenRouterOverlay(
                     chosen.activityName,
                     label,
                     topRule.rule.name,
+                    topRule.rule.id,
                     effMime,
                     effMode
                 )
@@ -365,7 +371,7 @@ private fun OpenRouterOverlay(
                 if (seen.add(key)) {
                     val effMime = target.effectiveOverrideMime(r.overrideMimeType)
                     val effMode = target.effectiveForwardMode(r.forwardModeEnum())
-                    result.add(PinnedCandidate(target, r.name, matched.matchReason, effMime, effMode))
+                    result.add(PinnedCandidate(target, r.id, r.name, matched.matchReason, effMime, effMode))
                 }
             }
         }
@@ -590,6 +596,7 @@ private fun OpenRouterOverlay(
                                             candidate.target.activityName,
                                             label,
                                             candidate.ruleName,
+                                            candidate.ruleId,
                                             finalMime,
                                             finalMode
                                         )
@@ -625,6 +632,7 @@ private fun OpenRouterOverlay(
                                             native.activityName,
                                             native.appLabel,
                                             topMatch?.ruleWithTargets?.rule?.name ?: "原生打开",
+                                            topMatch?.ruleWithTargets?.rule?.id ?: 0L,
                                             effectiveOverrideMime,
                                             effectiveForwardMode
                                         )
@@ -705,10 +713,12 @@ private fun OpenRouterOverlay(
                     ?: pkg
                 scope.launch {
                     var ruleLabel = topMatch?.ruleWithTargets?.rule?.name ?: "自定义规则"
+                    var matchedRuleId = topMatch?.ruleWithTargets?.rule?.id ?: 0L
                     if (rememberWhenAdding) {
                         val existingBest = topMatch?.takeIf { it.score >= 45 }?.ruleWithTargets?.rule
                         val targetRuleId = if (existingBest != null) {
                             ruleLabel = existingBest.name
+                            matchedRuleId = existingBest.id
                             existingBest.id
                         } else {
                             // Create a dedicated rule for this extension/scheme/MIME
@@ -742,7 +752,9 @@ private fun OpenRouterOverlay(
                                 )
                             }
                             ruleLabel = newRule.name
-                            app.repository.createRule(newRule)
+                            val newId = app.repository.createRule(newRule)
+                            matchedRuleId = newId
+                            newId
                         }
 
                         app.repository.addAppToRule(
@@ -765,6 +777,7 @@ private fun OpenRouterOverlay(
                         act,
                         label,
                         ruleLabel,
+                        matchedRuleId,
                         effectiveOverrideMime,
                         effectiveForwardMode
                     )

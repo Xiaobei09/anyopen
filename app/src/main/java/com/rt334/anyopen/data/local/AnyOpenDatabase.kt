@@ -16,7 +16,7 @@ import com.rt334.anyopen.data.model.RuleTargetAppEntity
         RuleTargetAppEntity::class,
         OpenHistoryEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AnyOpenDatabase : RoomDatabase() {
@@ -35,6 +35,19 @@ abstract class AnyOpenDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Version 3 stores the rule id on each history row so two rules with the
+         * same name can still be told apart. Older rows keep id 0 and fall back
+         * to a unique name match when resolving their rule.
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE open_history ADD COLUMN matchedRuleId INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        }
+
         fun getInstance(context: Context): AnyOpenDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -42,7 +55,7 @@ abstract class AnyOpenDatabase : RoomDatabase() {
                     AnyOpenDatabase::class.java,
                     "anyopen_routes.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }

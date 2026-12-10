@@ -113,8 +113,10 @@ fun RuleDetailScreen(
     val appLabelMap = remember(installedApps) {
         installedApps.associate { it.packageName to it.label }
     }
-    val recentHits = remember(history, ruleWithTargets?.rule?.name) {
-        ruleWithTargets?.let { RuleHistoryHits.recentFor(it.rule.name, history) }.orEmpty()
+    val recentHits = remember(history, ruleWithTargets?.rule?.id, ruleWithTargets?.rule?.name) {
+        ruleWithTargets?.let {
+            RuleHistoryHits.recentFor(it.rule.id, it.rule.name, history)
+        }.orEmpty()
     }
     val historyTimeFormatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
 

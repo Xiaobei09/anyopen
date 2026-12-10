@@ -5,20 +5,29 @@ import com.rt334.anyopen.data.model.OpenHistoryEntity
 /**
  * Read-only view over the open history for one rule.
  *
- * History stores the rule name that handled the request, so the lookup is a
- * name match. Renaming a rule intentionally stops new hits from being linked
- * here instead of silently attributing old opens to a different rule.
+ * History rows written since schema v3 store the rule id, so duplicate names
+ * and renames still resolve to the rule that handled the request. Legacy rows
+ * with id 0 are matched by name; if two rules share that name, the row can
+ * appear under both, which is the best attribution the old data allows.
  */
 object RuleHistoryHits {
 
     fun recentFor(
+        ruleId: Long,
         ruleName: String,
         history: List<OpenHistoryEntity>,
         limit: Int = 3
     ): List<OpenHistoryEntity> {
-        if (ruleName.isBlank() || limit <= 0) return emptyList()
+        if (ruleId <= 0 && ruleName.isBlank()) return emptyList()
+        if (limit <= 0) return emptyList()
         return history
-            .filter { it.matchedRuleName == ruleName }
+            .filter { entry ->
+                val sameRule = ruleId > 0 && entry.matchedRuleId == ruleId
+                val legacyNameMatch = entry.matchedRuleId == 0L &&
+                    ruleName.isNotBlank() &&
+                    entry.matchedRuleName == ruleName
+                sameRule || legacyNameMatch
+            }
             .sortedByDescending { it.timestamp }
             .take(limit)
     }
