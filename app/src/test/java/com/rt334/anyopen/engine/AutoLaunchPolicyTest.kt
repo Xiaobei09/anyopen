@@ -56,4 +56,16 @@ class AutoLaunchPolicyTest {
     fun `rule without targets stays on the chooser`() {
         assertFalse(Scenario(hasTargets = false).shouldAutoLaunch())
     }
+
+    @Test
+    fun `enabled auto launch without targets waits for one`() {
+        assertTrue(AutoLaunchPolicy.isWaitingForTarget(autoLaunch = true, targetCount = 0))
+        assertFalse(AutoLaunchPolicy.isWaitingForTarget(autoLaunch = true, targetCount = 2))
+    }
+
+    @Test
+    fun `disabled auto launch never waits for targets`() {
+        assertFalse(AutoLaunchPolicy.isWaitingForTarget(autoLaunch = false, targetCount = 0))
+        assertFalse(AutoLaunchPolicy.isWaitingForTarget(autoLaunch = false, targetCount = 3))
+    }
 }

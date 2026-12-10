@@ -571,6 +571,7 @@ fun RuleDetailScreen(
         RuleEditorSheet(
             existingRule = rule,
             existingRules = allRules,
+            existingTargetCount = targets.size,
             onDismiss = { showRuleEditor = false },
             onSave = { name, category, pattern, sourceAction, overrideMime, forwardMode, autoLaunch, iconKey ->
                 onUpdateRule(

@@ -82,6 +82,7 @@ import com.rt334.anyopen.data.model.ForwardActionMode
 import com.rt334.anyopen.data.model.MatchCategory
 import com.rt334.anyopen.data.model.OpenRuleEntity
 import com.rt334.anyopen.data.model.RuleWithTargets
+import com.rt334.anyopen.engine.AutoLaunchPolicy
 import com.rt334.anyopen.engine.InstalledAppInfo
 import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.RuleConflictDetector
@@ -548,6 +549,7 @@ fun AppPickerBottomSheet(
 fun RuleEditorSheet(
     existingRule: OpenRuleEntity?,
     existingRules: List<RuleWithTargets> = emptyList(),
+    existingTargetCount: Int = 0,
     initialName: String = "",
     initialCategory: MatchCategory = MatchCategory.EXTENSION,
     initialPattern: String = "",
@@ -816,6 +818,15 @@ fun RuleEditorSheet(
                     checked = autoLaunch,
                     onCheckedChange = { autoLaunch = it },
                     modifier = Modifier.testTag("rule_auto_launch_switch")
+                )
+            }
+            if (AutoLaunchPolicy.isWaitingForTarget(autoLaunch, existingTargetCount)) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "尚未绑定应用，自动直达会在添加首选应用后生效",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.testTag("rule_auto_launch_hint")
                 )
             }
 

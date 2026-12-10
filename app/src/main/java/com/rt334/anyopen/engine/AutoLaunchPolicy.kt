@@ -12,6 +12,14 @@ package com.rt334.anyopen.engine
  */
 object AutoLaunchPolicy {
 
+    /**
+     * True when auto-launch is enabled but the rule has no bound app. The setting
+     * stays saved and starts working once a target is added, so the UI explains the
+     * pending state instead of silently ignoring the toggle.
+     */
+    fun isWaitingForTarget(autoLaunch: Boolean, targetCount: Int): Boolean =
+        autoLaunch && targetCount <= 0
+
     fun shouldAutoLaunch(
         allowAutoLaunch: Boolean,
         bypassAutoLaunch: Boolean,

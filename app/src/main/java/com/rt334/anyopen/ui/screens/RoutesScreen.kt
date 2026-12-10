@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import com.rt334.anyopen.R
 import com.rt334.anyopen.data.model.MatchCategory
 import com.rt334.anyopen.data.model.RuleWithTargets
+import com.rt334.anyopen.engine.AutoLaunchPolicy
 import com.rt334.anyopen.engine.InstalledAppInfo
 import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.RulePatternValidation
@@ -443,6 +444,20 @@ private fun RouteRuleCard(
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
                                 }
+                            }
+                        }
+                        if (AutoLaunchPolicy.isWaitingForTarget(rule.autoLaunch, targets.size)) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = MaterialTheme.colorScheme.tertiaryContainer,
+                                modifier = Modifier.testTag("rule_auto_launch_pending_${rule.id}")
+                            ) {
+                                Text(
+                                    text = "直达待绑定",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
                             }
                         }
                     }
