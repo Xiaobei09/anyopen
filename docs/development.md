@@ -57,6 +57,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 18 | 删除全部规则后，预设会在下次启动或打开文件时重新种入 | 1be7351 | ccd14ea | `AnyOpenRepositoryTest.deleting every rule does not resurrect presets` |
 | 19 | 停用导入的规则后再次导入同一备份，会追加一份启用状态的副本 | 307def8 | 1b5e9fd | `AnyOpenRepositoryTest.importing the same backup after disabling a rule is still skipped`、`a disabled backup does not duplicate an enabled existing rule` |
 | 20 | 应用库展开按钮的无障碍文案仍写作「活动」，与界面其余「Activity 入口」不一致 | 1be7351 | 00aa10b | 手工：开启 TalkBack 或查看语义树，展开按钮应读作「展开指定 Activity 入口」（纯文案，无逻辑分支可断言） |
+| 21 | 「接管与测试」的测试按钮与输入框描边、高度不一致，按钮比输入框短一截 | 1be7351 | d1397c9 | 手工：进入接管与测试，两组输入框右侧图标按钮应与输入框描边严格对齐（Compose 布局几何，未做 UI 自动化） |
 
 ## 加固与优化记录
 
@@ -102,6 +103,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 应用改名即时刷新 | cc4f766 | 包变更/语言切换清空扫描缓存时同步推进缓存代际；ViewModel 在 30s TTL 内检测到代际变化也会重扫，应用或 Activity 改名、更新后无需等待或手动刷新；`AnyOpenViewModelTest` 覆盖缓存失效后的立即重扫 |
 | 历史记录生成规则 | 7c1e541 | 历史详情新增「以此记录新建规则」：网页取域名（去 userinfo 与端口）、自定义协议取 scheme、文件取扩展名或 MIME、分享取 MIME；保存后自动把当时打开的应用加为首个目标；无法推断匹配内容时隐藏入口；`HistoryRuleDraftTest` 覆盖 11 个场景 |
 | 历史与规则互链 | 40d9017 | 历史详情在命中规则仍存在时可一键跳转规则详情；规则详情新增「最近命中」，按规则名展示最近 3 次成功打开记录（内容、目标应用与时间）；`RuleHistoryHitsTest` 覆盖规则过滤、时间倒序、条数上限与空输入 |
+| 选择器命中原因 | ea48f6d | 打开方式选择器在置顶应用副标题与顶部命中摘要中展示匹配原因（匹配域名、匹配协议、匹配扩展名、匹配类型或匹配系统分享）；`IntentEngineTest` 新增 1 例覆盖各类来源文案 |
 
 ## 测试基线
 
@@ -109,5 +111,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：171 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 27、RuleBackup 6、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryRuleDraft 11、RuleHistoryHits 4、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 7、RulePatternValidation 13、HistoryClearPrompt 5、RuleVisibilityFilter 5、BackupImportSummary 5、TargetRemovalPrompt 6）
+- 单元测试：172 个（IntentEngine 13、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 27、RuleBackup 6、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryRuleDraft 11、RuleHistoryHits 4、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 7、RulePatternValidation 13、HistoryClearPrompt 5、RuleVisibilityFilter 5、BackupImportSummary 5、TargetRemovalPrompt 6）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
