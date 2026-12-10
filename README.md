@@ -38,6 +38,7 @@
   - 当外部文件管理器、聊天软件或浏览器发起打开/分享请求时，以半透明弹窗形式呈现你绑定的应用与系统原生候选应用。
   - 支持弹窗内即时添加新应用并永久记住规则。
   - 支持开启「自动直达首选应用」，命中规则时自动跳过弹窗直接跳转。
+  - 开启「自动直达」但尚未绑定应用时，编辑器与规则列表会提示「直达待绑定」，绑定首选应用后自动生效。
 - **智能兼容与强转引擎 (`IntentEngine`)**
   - 支持**强制伪装 MIME 类型**（例如将 `.md` / `.log` / `.conf` 伪装为 `text/plain` 交给任意文本编辑器打开）。
   - 支持**转发动作转换**（`ACTION_VIEW` ↔ `ACTION_SEND` ↔ `ACTION_EDIT` / 直接启动），并自动附带 `ClipData` 与 `FLAG_GRANT_READ_URI_PERMISSION`。
@@ -102,14 +103,17 @@ app/src/test/java/com/rt334/anyopen/
 ./gradlew :app:testDebugUnitTest
 ```
 
-Release 构建需要提供签名信息：
+Release 构建使用独立发布密钥，keystore 保存在仓库外（例如
+`~/.config/anyopen/release-upload.jks`），alias 固定为 `upload`；密钥与密码都不入库：
 
 ```bash
-export KEYSTORE_PATH=/path/to/upload-key.jks
+export KEYSTORE_PATH=/path/to/release-upload.jks
 export STORE_PASSWORD=...
 export KEY_PASSWORD=...
 ./gradlew :app:assembleRelease
 ```
+
+换用新密钥后 Android 会视为不同应用，安装新包前需先卸载旧签名的版本。
 
 Release 默认开启 R8 代码与资源收缩，产物约 1.7MB；Room 中持久化的枚举名
 （`MatchCategory`、`ForwardActionMode`）通过 `proguard-rules.pro` 的 keep 规则保持稳定。
