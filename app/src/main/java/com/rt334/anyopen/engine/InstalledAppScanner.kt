@@ -158,21 +158,22 @@ open class InstalledAppScanner(private val context: Context) {
             }
         }
 
-        // 4. Enrich exported activities from PackageInfo so users can pick any exported Activity inside an app
-        for ((pkg, acc) in packageMap) {
-            val pkgInfo = runCatching {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    pm.getPackageInfo(
-                        pkg,
-                        PackageManager.PackageInfoFlags.of(PackageManager.GET_ACTIVITIES.toLong())
-                    )
-                } else {
-                    @Suppress("DEPRECATION")
-                    pm.getPackageInfo(pkg, PackageManager.GET_ACTIVITIES)
-                }
-            }.getOrNull()
+        // 4. Enrich exported activities from PackageInfo so users can pick any exported Activity inside an app.
+        // Load every visible package in one IPC instead of calling getPackageInfo once per app.
+        val packageInfos = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getInstalledPackages(
+                    PackageManager.PackageInfoFlags.of(PackageManager.GET_ACTIVITIES.toLong())
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getInstalledPackages(PackageManager.GET_ACTIVITIES)
+            }
+        }.getOrElse { emptyList() }
+        val packageInfoByPackage = packageInfos.associateBy { it.packageName }
 
-            pkgInfo?.activities?.forEach { actInfo ->
+        for ((pkg, acc) in packageMap) {
+            packageInfoByPackage[pkg]?.activities?.forEach { actInfo ->
                 if (actInfo.exported && actInfo.enabled) {
                     val existing = acc.activities[actInfo.name]
                     if (existing == null) {
