@@ -56,6 +56,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 17 | 自定义协议输入与规则样例被强制拼成 `https://`，`magnet`/`tel` 规则永远测不中 | 1be7351 | bc5b8f3 | `TestIntentSamplesTest`（4 例：输入归一化、协议样例、MIME 扩展名） |
 | 18 | 删除全部规则后，预设会在下次启动或打开文件时重新种入 | 1be7351 | ccd14ea | `AnyOpenRepositoryTest.deleting every rule does not resurrect presets` |
 | 19 | 停用导入的规则后再次导入同一备份，会追加一份启用状态的副本 | 307def8 | 1b5e9fd | `AnyOpenRepositoryTest.importing the same backup after disabling a rule is still skipped`、`a disabled backup does not duplicate an enabled existing rule` |
+| 20 | 应用库展开按钮的无障碍文案仍写作「活动」，与界面其余「Activity 入口」不一致 | 1be7351 | 00aa10b | 手工：开启 TalkBack 或查看语义树，展开按钮应读作「展开指定 Activity 入口」（纯文案，无逻辑分支可断言） |
 
 ## 加固与优化记录
 
