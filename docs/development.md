@@ -101,6 +101,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 规则一键复制 | ae9e515 | 规则详情可复制整条规则：保留目标应用、排序、首选标记与目标级 MIME/转发覆盖；副本固定为自定义且默认停用，命名为「原名 副本」（重名时递增编号）；`RuleCopyNamingTest` 与 `AnyOpenRepositoryTest` 覆盖命名、覆盖复制与重复复制 |
 | 应用改名即时刷新 | cc4f766 | 包变更/语言切换清空扫描缓存时同步推进缓存代际；ViewModel 在 30s TTL 内检测到代际变化也会重扫，应用或 Activity 改名、更新后无需等待或手动刷新；`AnyOpenViewModelTest` 覆盖缓存失效后的立即重扫 |
 | 历史记录生成规则 | 7c1e541 | 历史详情新增「以此记录新建规则」：网页取域名（去 userinfo 与端口）、自定义协议取 scheme、文件取扩展名或 MIME、分享取 MIME；保存后自动把当时打开的应用加为首个目标；无法推断匹配内容时隐藏入口；`HistoryRuleDraftTest` 覆盖 11 个场景 |
+| 历史与规则互链 | 40d9017 | 历史详情在命中规则仍存在时可一键跳转规则详情；规则详情新增「最近命中」，按规则名展示最近 3 次成功打开记录（内容、目标应用与时间）；`RuleHistoryHitsTest` 覆盖规则过滤、时间倒序、条数上限与空输入 |
 
 ## 测试基线
 
@@ -108,5 +109,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：167 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 27、RuleBackup 6、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryRuleDraft 11、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 7、RulePatternValidation 13、HistoryClearPrompt 5、RuleVisibilityFilter 5、BackupImportSummary 5、TargetRemovalPrompt 6）
+- 单元测试：171 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 27、RuleBackup 6、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryRuleDraft 11、RuleHistoryHits 4、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 7、RulePatternValidation 13、HistoryClearPrompt 5、RuleVisibilityFilter 5、BackupImportSummary 5、TargetRemovalPrompt 6）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
