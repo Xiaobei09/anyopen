@@ -85,6 +85,7 @@ import com.rt334.anyopen.data.model.RuleWithTargets
 import com.rt334.anyopen.engine.InstalledAppInfo
 import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.RuleConflictDetector
+import com.rt334.anyopen.engine.RulePatternValidation
 import com.rt334.anyopen.ui.theme.MonoTagStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -584,6 +585,13 @@ fun RuleEditorSheet(
             excludingRuleId = existingRule?.id
         )
     }
+    val invalidMimeTokens = remember(category, pattern) {
+        if (category == MatchCategory.MIME_TYPE) {
+            RulePatternValidation.unmatchableMimeTokens(pattern)
+        } else {
+            emptyList()
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -665,6 +673,17 @@ fun RuleEditorSheet(
                     modifier = Modifier
                         .padding(top = 6.dp)
                         .testTag("rule_conflict_hint")
+                )
+            }
+
+            if (invalidMimeTokens.isNotEmpty()) {
+                Text(
+                    text = "MIME 类型建议使用 type/subtype 形式（如 image/*），当前无法匹配：${invalidMimeTokens.joinToString("、")}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .testTag("rule_mime_hint")
                 )
             }
 
