@@ -40,7 +40,7 @@ app/src/main/java/com/rt334/anyopen/
 ├── engine/
 │   ├── AutoLaunchPolicy.kt      # 重建后不重复自动直达的纯策略
 │   ├── ForwardPermissions.kt    # 按转发动作收敛 URI 读写权限
-│   ├── InstalledAppScanner.kt   # 应用、图标、导出 Activity 扫描（带缓存）
+│   ├── InstalledAppScanner.kt   # 应用、图标、导出 Activity 扫描（缓存按包失效）
 │   ├── IntentEngine.kt          # Intent 解析、规则打分、分级转发
 │   ├── SystemAliasManager.kt    # 4 个系统入口 alias 开关
 │   └── TestIntentSamples.kt     # 规则自测台的 URI/MIME 样例构造
