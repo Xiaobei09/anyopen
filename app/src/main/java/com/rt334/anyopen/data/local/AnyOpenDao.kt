@@ -48,6 +48,32 @@ interface AnyOpenDao {
         return true
     }
 
+    /**
+     * Re-inserts only the missing presets, matching by name. Existing preset rows
+     * keep their targets, overrides and enable state; their createdAt is
+     * normalized to the canonical index so restored rows land in their authored
+     * position instead of the end of the preset group.
+     */
+    @Transaction
+    suspend fun restoreMissingPresets(presets: List<OpenRuleEntity>): Int {
+        val existingByName = getAllRulesWithTargetsOnce()
+            .filter { it.rule.isPreset }
+            .associateBy { it.rule.name }
+        var restored = 0
+        presets.forEach { preset ->
+            val current = existingByName[preset.name]
+            when {
+                current == null -> {
+                    insertRule(preset)
+                    restored++
+                }
+                current.rule.createdAt != preset.createdAt ->
+                    updateRule(current.rule.copy(createdAt = preset.createdAt))
+            }
+        }
+        return restored
+    }
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRule(rule: OpenRuleEntity): Long
 

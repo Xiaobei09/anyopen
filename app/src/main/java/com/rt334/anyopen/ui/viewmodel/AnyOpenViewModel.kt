@@ -199,6 +199,12 @@ class AnyOpenViewModel(
         }
     }
 
+    fun restoreDefaultPresets(onRestored: (Int) -> Unit = {}) {
+        viewModelScope.launch {
+            onRestored(repository.restoreMissingPresets())
+        }
+    }
+
     fun updateTargetOverrides(
         target: RuleTargetAppEntity,
         customOverrideMime: String,

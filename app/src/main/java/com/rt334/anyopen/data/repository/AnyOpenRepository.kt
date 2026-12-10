@@ -30,111 +30,19 @@ class AnyOpenRepository(
 
     suspend fun ensureDefaultPresetsSeeded() {
         if (presetSeedStore.hasSeededPresets()) return
-        val now = System.currentTimeMillis()
-        val presets = listOf(
-            OpenRuleEntity(
-                name = "文本与代码文件",
-                matchCategory = MatchCategory.EXTENSION.name,
-                matchPattern = "txt,md,markdown,json,xml,yaml,yml,log,conf,ini,csv",
-                sourceAction = "ACTION_VIEW",
-                overrideMimeType = "text/plain",
-                forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
-                iconKey = "code",
-                isPreset = true,
-                createdAt = now - 9000
-            ),
-            OpenRuleEntity(
-                name = "所有图片文件",
-                matchCategory = MatchCategory.MIME_TYPE.name,
-                matchPattern = "image/*",
-                sourceAction = "ACTION_VIEW",
-                overrideMimeType = "",
-                forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
-                iconKey = "image",
-                isPreset = true,
-                createdAt = now - 8000
-            ),
-            OpenRuleEntity(
-                name = "所有视频文件",
-                matchCategory = MatchCategory.MIME_TYPE.name,
-                matchPattern = "video/*",
-                sourceAction = "ACTION_VIEW",
-                overrideMimeType = "",
-                forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
-                iconKey = "video",
-                isPreset = true,
-                createdAt = now - 7000
-            ),
-            OpenRuleEntity(
-                name = "所有音频文件",
-                matchCategory = MatchCategory.MIME_TYPE.name,
-                matchPattern = "audio/*",
-                sourceAction = "ACTION_VIEW",
-                overrideMimeType = "",
-                forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
-                iconKey = "audio",
-                isPreset = true,
-                createdAt = now - 6000
-            ),
-            OpenRuleEntity(
-                name = "PDF 与办公文档",
-                matchCategory = MatchCategory.EXTENSION.name,
-                matchPattern = "pdf,doc,docx,xls,xlsx,ppt,pptx,epub",
-                sourceAction = "ACTION_VIEW",
-                overrideMimeType = "",
-                forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
-                iconKey = "pdf",
-                isPreset = true,
-                createdAt = now - 5000
-            ),
-            OpenRuleEntity(
-                name = "网页链接 (HTTP/HTTPS)",
-                matchCategory = MatchCategory.URL_SCHEME.name,
-                matchPattern = "http,https",
-                sourceAction = "ACTION_VIEW",
-                overrideMimeType = "",
-                forwardActionMode = ForwardActionMode.FORCE_VIEW.name,
-                iconKey = "link",
-                isPreset = true,
-                createdAt = now - 4000
-            ),
-            OpenRuleEntity(
-                name = "压缩包与归档",
-                matchCategory = MatchCategory.EXTENSION.name,
-                matchPattern = "zip,rar,7z,tar,gz",
-                sourceAction = "ACTION_VIEW",
-                overrideMimeType = "",
-                forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
-                iconKey = "archive",
-                isPreset = true,
-                createdAt = now - 3000
-            ),
-            OpenRuleEntity(
-                name = "系统分享菜单 (文本/文件)",
-                matchCategory = MatchCategory.SHARE_ACTION.name,
-                matchPattern = "*/*",
-                sourceAction = "ACTION_SEND",
-                overrideMimeType = "",
-                forwardActionMode = ForwardActionMode.FORCE_SEND.name,
-                iconKey = "share",
-                isPreset = true,
-                createdAt = now - 2000
-            ),
-            OpenRuleEntity(
-                name = "任意未知文件 (万能兜底)",
-                matchCategory = MatchCategory.MIME_TYPE.name,
-                matchPattern = "*/*",
-                sourceAction = "ANY",
-                overrideMimeType = "",
-                forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
-                iconKey = "file",
-                isPreset = true,
-                createdAt = now - 1000
-            )
-        )
-        dao.insertPresetsIfEmpty(presets)
+        dao.insertPresetsIfEmpty(defaultPresets())
         presetSeedStore.markPresetsSeeded()
     }
+
+    /**
+     * Re-inserts built-in presets the user deleted. Existing rules are matched by
+     * preset name and keep their targets, overrides and enable state; only their
+     * canonical display position is normalized. Custom rules are never touched.
+     *
+     * @return how many presets were restored.
+     */
+    suspend fun restoreMissingPresets(): Int =
+        dao.restoreMissingPresets(defaultPresets())
 
     suspend fun createRule(rule: OpenRuleEntity): Long = dao.insertRule(rule)
 
@@ -278,6 +186,113 @@ class AnyOpenRepository(
             }
         )
 }
+
+/**
+ * Canonical built-in presets, in display order. The fixed timestamps double as
+ * the sort key, so seeded and later-restored presets always line up in the
+ * same order instead of depending on when each batch was inserted.
+ */
+private fun defaultPresets(): List<OpenRuleEntity> = listOf(
+    OpenRuleEntity(
+        name = "文本与代码文件",
+        matchCategory = MatchCategory.EXTENSION.name,
+        matchPattern = "txt,md,markdown,json,xml,yaml,yml,log,conf,ini,csv",
+        sourceAction = "ACTION_VIEW",
+        overrideMimeType = "text/plain",
+        forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
+        iconKey = "code",
+        isPreset = true,
+        createdAt = 0
+    ),
+    OpenRuleEntity(
+        name = "所有图片文件",
+        matchCategory = MatchCategory.MIME_TYPE.name,
+        matchPattern = "image/*",
+        sourceAction = "ACTION_VIEW",
+        overrideMimeType = "",
+        forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
+        iconKey = "image",
+        isPreset = true,
+        createdAt = 1
+    ),
+    OpenRuleEntity(
+        name = "所有视频文件",
+        matchCategory = MatchCategory.MIME_TYPE.name,
+        matchPattern = "video/*",
+        sourceAction = "ACTION_VIEW",
+        overrideMimeType = "",
+        forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
+        iconKey = "video",
+        isPreset = true,
+        createdAt = 2
+    ),
+    OpenRuleEntity(
+        name = "所有音频文件",
+        matchCategory = MatchCategory.MIME_TYPE.name,
+        matchPattern = "audio/*",
+        sourceAction = "ACTION_VIEW",
+        overrideMimeType = "",
+        forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
+        iconKey = "audio",
+        isPreset = true,
+        createdAt = 3
+    ),
+    OpenRuleEntity(
+        name = "PDF 与办公文档",
+        matchCategory = MatchCategory.EXTENSION.name,
+        matchPattern = "pdf,doc,docx,xls,xlsx,ppt,pptx,epub",
+        sourceAction = "ACTION_VIEW",
+        overrideMimeType = "",
+        forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
+        iconKey = "pdf",
+        isPreset = true,
+        createdAt = 4
+    ),
+    OpenRuleEntity(
+        name = "网页链接 (HTTP/HTTPS)",
+        matchCategory = MatchCategory.URL_SCHEME.name,
+        matchPattern = "http,https",
+        sourceAction = "ACTION_VIEW",
+        overrideMimeType = "",
+        forwardActionMode = ForwardActionMode.FORCE_VIEW.name,
+        iconKey = "link",
+        isPreset = true,
+        createdAt = 5
+    ),
+    OpenRuleEntity(
+        name = "压缩包与归档",
+        matchCategory = MatchCategory.EXTENSION.name,
+        matchPattern = "zip,rar,7z,tar,gz",
+        sourceAction = "ACTION_VIEW",
+        overrideMimeType = "",
+        forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
+        iconKey = "archive",
+        isPreset = true,
+        createdAt = 6
+    ),
+    OpenRuleEntity(
+        name = "系统分享菜单 (文本/文件)",
+        matchCategory = MatchCategory.SHARE_ACTION.name,
+        matchPattern = "*/*",
+        sourceAction = "ACTION_SEND",
+        overrideMimeType = "",
+        forwardActionMode = ForwardActionMode.FORCE_SEND.name,
+        iconKey = "share",
+        isPreset = true,
+        createdAt = 7
+    ),
+    OpenRuleEntity(
+        name = "任意未知文件 (万能兜底)",
+        matchCategory = MatchCategory.MIME_TYPE.name,
+        matchPattern = "*/*",
+        sourceAction = "ANY",
+        overrideMimeType = "",
+        forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
+        iconKey = "file",
+        isPreset = true,
+        createdAt = 8
+    )
+)
 
 /**
  * Content identity used to make repeated imports idempotent.

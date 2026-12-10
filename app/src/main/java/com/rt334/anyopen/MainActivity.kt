@@ -510,6 +510,19 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                             "application/octet-stream"
                                         )
                                     )
+                                },
+                                onRestorePresets = {
+                                    viewModel.restoreDefaultPresets { count ->
+                                        Toast.makeText(
+                                            context,
+                                            if (count > 0) {
+                                                "已恢复 $count 条内置预设"
+                                            } else {
+                                                "内置预设已完整"
+                                            },
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
                                 }
                             )
                         }

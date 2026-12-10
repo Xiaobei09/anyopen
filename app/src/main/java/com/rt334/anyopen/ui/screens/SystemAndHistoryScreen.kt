@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -70,10 +71,12 @@ fun SystemAndHistoryScreen(
     onClearHistory: () -> Unit,
     onExportRules: () -> Unit,
     onImportRules: () -> Unit,
+    onRestorePresets: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var testUrl by remember { mutableStateOf("https://github.com") }
     var testShareText by remember { mutableStateOf("测试通过任意打开转发文本内容") }
+    var showRestorePresetsConfirm by remember { mutableStateOf(false) }
     val timeFormatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
 
     LazyColumn(
@@ -284,7 +287,7 @@ fun SystemAndHistoryScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "导出包含全部打开方式与目标应用配置的 JSON；导入会作为自定义规则追加，完全相同的规则自动跳过，不会覆盖现有规则。",
+                        text = "导出包含全部打开方式与目标应用配置的 JSON；导入会作为自定义规则追加，完全相同的规则自动跳过，不会覆盖现有规则。删除过内置预设时，可在下方一键补回。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -312,6 +315,14 @@ fun SystemAndHistoryScreen(
                         ) {
                             Text("导入规则")
                         }
+                    }
+                    TextButton(
+                        onClick = { showRestorePresetsConfirm = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("restore_presets_button")
+                    ) {
+                        Text("恢复被删除的内置预设")
                     }
                 }
             }
@@ -452,5 +463,33 @@ fun SystemAndHistoryScreen(
         }
 
         item { Spacer(modifier = Modifier.height(72.dp)) }
+    }
+
+    if (showRestorePresetsConfirm) {
+        AlertDialog(
+            onDismissRequest = { showRestorePresetsConfirm = false },
+            title = { Text("恢复内置预设") },
+            text = {
+                Text(
+                    "将补回被删除的内置预设规则。现有规则、已绑定应用与停用状态都不会被覆盖。"
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showRestorePresetsConfirm = false
+                        onRestorePresets()
+                    },
+                    modifier = Modifier.testTag("confirm_restore_presets_button")
+                ) {
+                    Text("恢复")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestorePresetsConfirm = false }) {
+                    Text("取消")
+                }
+            }
+        )
     }
 }

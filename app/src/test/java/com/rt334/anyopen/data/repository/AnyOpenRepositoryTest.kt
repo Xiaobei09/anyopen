@@ -99,6 +99,85 @@ class AnyOpenRepositoryTest {
     }
 
     @Test
+    fun `restoring presets refills only the deleted ones in canonical order`() = runTest {
+        repository.ensureDefaultPresetsSeeded()
+        val seeded = repository.getAllRulesOnce()
+        repository.deleteRule(seeded.first { it.rule.name == "所有视频文件" }.rule.id)
+        repository.deleteRule(seeded.first { it.rule.name == "压缩包与归档" }.rule.id)
+
+        assertEquals(2, repository.restoreMissingPresets())
+
+        assertEquals(
+            listOf(
+                "文本与代码文件",
+                "所有图片文件",
+                "所有视频文件",
+                "所有音频文件",
+                "PDF 与办公文档",
+                "网页链接 (HTTP/HTTPS)",
+                "压缩包与归档",
+                "系统分享菜单 (文本/文件)",
+                "任意未知文件 (万能兜底)"
+            ),
+            repository.getAllRulesOnce().map { it.rule.name }
+        )
+    }
+
+    @Test
+    fun `restoring presets keeps targets and disabled state`() = runTest {
+        repository.ensureDefaultPresetsSeeded()
+        val textRule = repository.getAllRulesOnce()
+            .first { it.rule.name == "文本与代码文件" }
+            .rule
+        repository.addAppToRule(textRule.id, "com.example.editor")
+        repository.updateRule(textRule.copy(enabled = false))
+        val videos = repository.getAllRulesOnce()
+            .first { it.rule.name == "所有视频文件" }
+            .rule
+        repository.deleteRule(videos.id)
+
+        assertEquals(1, repository.restoreMissingPresets())
+
+        val restored = repository.getAllRulesOnce()
+            .first { it.rule.name == "文本与代码文件" }
+        assertFalse(restored.rule.enabled)
+        assertEquals(
+            listOf("com.example.editor"),
+            restored.targets.map { it.packageName }
+        )
+    }
+
+    @Test
+    fun `restoring presets twice is idempotent`() = runTest {
+        repository.ensureDefaultPresetsSeeded()
+        val videos = repository.getAllRulesOnce()
+            .first { it.rule.name == "所有视频文件" }
+            .rule
+        repository.deleteRule(videos.id)
+
+        assertEquals(1, repository.restoreMissingPresets())
+        assertEquals(0, repository.restoreMissingPresets())
+        assertEquals(9, repository.getAllRulesOnce().size)
+    }
+
+    @Test
+    fun `restoring presets does not touch custom rules`() = runTest {
+        repository.ensureDefaultPresetsSeeded()
+        val customId = repository.createRule(customRule("我的规则"))
+        val pdf = repository.getAllRulesOnce()
+            .first { it.rule.name == "PDF 与办公文档" }
+            .rule
+        repository.deleteRule(pdf.id)
+
+        assertEquals(1, repository.restoreMissingPresets())
+
+        val rules = repository.getAllRulesOnce()
+        assertEquals(10, rules.size)
+        assertEquals("我的规则", rules.first { it.rule.id == customId }.rule.name)
+        assertTrue(rules.first { it.rule.id == customId }.targets.isEmpty())
+    }
+
+    @Test
     fun `custom rules are newest first and stay before presets`() = runTest {
         repository.ensureDefaultPresetsSeeded()
         repository.createRule(customRule("older", createdAt = 1_000))
