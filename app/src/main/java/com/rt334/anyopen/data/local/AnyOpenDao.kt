@@ -75,6 +75,39 @@ interface AnyOpenDao {
     @Query("DELETE FROM rule_target_apps WHERE ruleId = :ruleId AND packageName = :packageName")
     suspend fun deleteTargetsByRuleAndPackage(ruleId: Long, packageName: String)
 
+    @Query("SELECT * FROM rule_target_apps WHERE ruleId = :ruleId")
+    suspend fun getTargetsForRule(ruleId: Long): List<RuleTargetAppEntity>
+
+    @Query("SELECT MAX(sortOrder) FROM rule_target_apps WHERE ruleId = :ruleId")
+    suspend fun maxTargetSortOrder(ruleId: Long): Int?
+
+    /**
+     * Moves a target one slot inside its rule. The default target stays pinned to
+     * the top, and sort orders are normalized to the display positions so later
+     * inserts and moves keep a stable order.
+     */
+    @Transaction
+    suspend fun moveTargetOrder(ruleId: Long, targetId: Long, offset: Int): Boolean {
+        val targets = getTargetsForRule(ruleId).sortedWith(
+            compareByDescending<RuleTargetAppEntity> { it.isDefault }
+                .thenBy { it.sortOrder }
+                .thenBy { it.addedAt }
+        )
+        val index = targets.indexOfFirst { it.id == targetId }
+        if (index < 0) return false
+        val destination = index + offset
+        if (destination !in targets.indices) return false
+        if (targets[destination].isDefault != targets[index].isDefault) return false
+
+        val reordered = targets.toMutableList().apply { add(destination, removeAt(index)) }
+        reordered.forEachIndexed { position, target ->
+            if (target.sortOrder != position) {
+                updateTarget(target.copy(sortOrder = position))
+            }
+        }
+        return true
+    }
+
     @Query("UPDATE rule_target_apps SET isDefault = 0 WHERE ruleId = :ruleId")
     suspend fun clearDefaultForRule(ruleId: Long)
 

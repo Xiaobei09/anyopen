@@ -442,6 +442,9 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                 onToggleDefault = { targetId, makeDefault ->
                                     viewModel.toggleDefaultTarget(ruleId, targetId, makeDefault)
                                 },
+                                onMoveTarget = { targetId, offset ->
+                                    viewModel.moveTarget(ruleId, targetId, offset)
+                                },
                                 onUpdateTargetOverride = { target, mime, mode ->
                                     viewModel.updateTargetOverrides(target, mime, mode)
                                 },

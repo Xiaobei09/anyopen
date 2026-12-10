@@ -164,6 +164,9 @@ class AnyOpenRepository(
         if (setAsDefault) {
             dao.clearDefaultForRule(ruleId)
         }
+        // Append after every existing target, including ones whose sortOrder was
+        // normalized by a previous reorder (which may be greater than zero).
+        val nextSortOrder = (dao.maxTargetSortOrder(ruleId) ?: -1) + 1
         return dao.insertTarget(
             RuleTargetAppEntity(
                 ruleId = ruleId,
@@ -171,7 +174,8 @@ class AnyOpenRepository(
                 activityName = activityName,
                 customOverrideMime = customOverrideMime,
                 customForwardMode = customForwardMode,
-                isDefault = setAsDefault
+                isDefault = setAsDefault,
+                sortOrder = nextSortOrder
             )
         )
     }
@@ -183,6 +187,9 @@ class AnyOpenRepository(
 
     suspend fun toggleDefaultTarget(ruleId: Long, targetId: Long, makeDefault: Boolean) =
         dao.moveDefaultTarget(ruleId, targetId, makeDefault)
+
+    suspend fun moveTarget(ruleId: Long, targetId: Long, offset: Int): Boolean =
+        dao.moveTargetOrder(ruleId, targetId, offset)
 
     suspend fun updateTargetOverrides(
         target: RuleTargetAppEntity,

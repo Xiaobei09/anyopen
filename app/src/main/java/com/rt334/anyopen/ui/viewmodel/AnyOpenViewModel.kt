@@ -185,6 +185,12 @@ class AnyOpenViewModel(
         }
     }
 
+    fun moveTarget(ruleId: Long, targetId: Long, offset: Int) {
+        viewModelScope.launch {
+            repository.moveTarget(ruleId, targetId, offset)
+        }
+    }
+
     fun updateTargetOverrides(
         target: RuleTargetAppEntity,
         customOverrideMime: String,

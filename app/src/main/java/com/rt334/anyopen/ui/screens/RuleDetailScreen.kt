@@ -25,6 +25,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tune
@@ -85,6 +87,7 @@ fun RuleDetailScreen(
     onAddApp: (packageName: String, activityName: String) -> Unit,
     onRemoveTarget: (Long) -> Unit,
     onToggleDefault: (targetId: Long, makeDefault: Boolean) -> Unit,
+    onMoveTarget: (targetId: Long, offset: Int) -> Unit,
     onUpdateTargetOverride: (RuleTargetAppEntity, String, String) -> Unit,
     onTestRule: (OpenRuleEntity) -> Unit
 ) {
@@ -128,6 +131,7 @@ fun RuleDetailScreen(
 
     val rule = ruleWithTargets.rule
     val targets = ruleWithTargets.sortedTargets
+    val reorderableTargetIds = targets.filterNot { it.isDefault }.map { it.id }
 
     // Target packages normally come from the shared installed-app scan; resolve any
     // leftovers off the main thread so composition never performs a PackageManager IPC.
@@ -357,6 +361,7 @@ fun RuleDetailScreen(
                     val label = appLabelMap[target.packageName]
                         ?: fallbackAppLabels[target.packageName]
                         ?: target.packageName
+                    val reorderIndex = reorderableTargetIds.indexOf(target.id)
 
                     Surface(
                         shape = RoundedCornerShape(16.dp),
@@ -439,6 +444,37 @@ fun RuleDetailScreen(
                                                 MonoBadge(text = m.shortLabel)
                                             }
                                         }
+                                    }
+                                }
+                            }
+
+                            if (reorderIndex >= 0) {
+                                Column {
+                                    IconButton(
+                                        onClick = { onMoveTarget(target.id, -1) },
+                                        enabled = reorderIndex > 0,
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .testTag("target_move_up_${target.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.KeyboardArrowUp,
+                                            contentDescription = "上移 $label",
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { onMoveTarget(target.id, 1) },
+                                        enabled = reorderIndex < reorderableTargetIds.lastIndex,
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .testTag("target_move_down_${target.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.KeyboardArrowDown,
+                                            contentDescription = "下移 $label",
+                                            modifier = Modifier.size(20.dp)
+                                        )
                                     }
                                 }
                             }

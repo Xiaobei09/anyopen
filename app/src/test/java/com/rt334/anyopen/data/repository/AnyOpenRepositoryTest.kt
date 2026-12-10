@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -167,6 +168,51 @@ class AnyOpenRepositoryTest {
         repository.toggleDefaultTarget(ruleId, second, true)
         targets = repository.observeRuleById(ruleId).first()!!.targets
         assertEquals(listOf(second), targets.filter { it.isDefault }.map { it.id })
+    }
+
+    @Test
+    fun `moving a target reorders it and normalizes sort order`() = runTest {
+        val ruleId = repository.createRule(customRule("reorder"))
+        val first = repository.addAppToRule(ruleId, "com.example.one")
+        val second = repository.addAppToRule(ruleId, "com.example.two")
+        val third = repository.addAppToRule(ruleId, "com.example.three")
+
+        assertTrue(repository.moveTarget(ruleId, third, -1))
+        var targets = repository.observeRuleById(ruleId).first()!!.sortedTargets
+        assertEquals(listOf(first, third, second), targets.map { it.id })
+        assertEquals(listOf(0, 1, 2), targets.map { it.sortOrder })
+
+        assertTrue(repository.moveTarget(ruleId, third, -1))
+        targets = repository.observeRuleById(ruleId).first()!!.sortedTargets
+        assertEquals(listOf(third, first, second), targets.map { it.id })
+    }
+
+    @Test
+    fun `default target cannot be moved and stays pinned`() = runTest {
+        val ruleId = repository.createRule(customRule("pinned"))
+        val first = repository.addAppToRule(ruleId, "com.example.one", setAsDefault = true)
+        val second = repository.addAppToRule(ruleId, "com.example.two")
+        val third = repository.addAppToRule(ruleId, "com.example.three")
+
+        assertFalse(repository.moveTarget(ruleId, first, 1))
+        // A non-default target cannot jump over the pinned default either.
+        assertFalse(repository.moveTarget(ruleId, second, -1))
+        assertTrue(repository.moveTarget(ruleId, third, -1))
+
+        val targets = repository.observeRuleById(ruleId).first()!!.sortedTargets
+        assertEquals(listOf(first, third, second), targets.map { it.id })
+    }
+
+    @Test
+    fun `targets added after a reorder append to the end`() = runTest {
+        val ruleId = repository.createRule(customRule("append"))
+        val first = repository.addAppToRule(ruleId, "com.example.one")
+        val second = repository.addAppToRule(ruleId, "com.example.two")
+        assertTrue(repository.moveTarget(ruleId, second, -1))
+
+        val third = repository.addAppToRule(ruleId, "com.example.three")
+        val targets = repository.observeRuleById(ruleId).first()!!.sortedTargets
+        assertEquals(listOf(second, first, third), targets.map { it.id })
     }
 
     @Test
