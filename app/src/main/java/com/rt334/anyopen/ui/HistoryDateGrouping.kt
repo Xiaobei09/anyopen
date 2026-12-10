@@ -42,6 +42,9 @@ object HistoryDateGrouping {
         return groups.map { (label, rows) -> HistoryDateGroup(label, rows) }
     }
 
+    /** Section title with the row count, for example `今天 (3)`. */
+    fun headerLabel(group: HistoryDateGroup): String = "${group.label} (${group.entries.size})"
+
     private fun dayKey(millis: Long, timeZone: TimeZone, dayOffset: Int = 0): Pair<Int, Int> {
         val calendar = Calendar.getInstance(timeZone).apply {
             timeInMillis = millis

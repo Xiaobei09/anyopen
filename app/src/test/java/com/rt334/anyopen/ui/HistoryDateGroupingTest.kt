@@ -92,4 +92,38 @@ class HistoryDateGroupingTest {
     fun `empty history produces no groups`() {
         assertTrue(HistoryDateGrouping.group(emptyList(), millis(2026, 12, 10, 12), zone).isEmpty())
     }
+
+    @Test
+    fun `header label appends the number of rows`() {
+        val now = millis(2026, 12, 10, 12)
+        val groups = HistoryDateGrouping.group(
+            listOf(
+                entry(1, millis(2026, 12, 10, 9)),
+                entry(2, millis(2026, 12, 10, 8)),
+                entry(3, millis(2026, 12, 9, 22))
+            ),
+            now,
+            zone
+        )
+
+        assertEquals(
+            listOf("今天 (2)", "昨天 (1)"),
+            groups.map(HistoryDateGrouping::headerLabel)
+        )
+    }
+
+    @Test
+    fun `header label keeps the earlier bucket wording`() {
+        val now = millis(2026, 12, 10, 12)
+        val groups = HistoryDateGrouping.group(
+            listOf(
+                entry(1, millis(2026, 12, 8, 9)),
+                entry(2, millis(2026, 12, 7, 9))
+            ),
+            now,
+            zone
+        )
+
+        assertEquals("更早 (2)", groups.single().let(HistoryDateGrouping::headerLabel))
+    }
 }

@@ -42,6 +42,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,7 @@ import com.rt334.anyopen.ui.HistoryQueryFilter
 import com.rt334.anyopen.ui.components.AppIconView
 import com.rt334.anyopen.ui.components.MonoBadge
 import com.rt334.anyopen.ui.theme.MonoTagStyle
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -90,12 +92,19 @@ fun SystemAndHistoryScreen(
     var showClearHistoryConfirm by remember { mutableStateOf(false) }
     var historyDetail by remember { mutableStateOf<OpenHistoryEntity?>(null) }
     var historyQuery by remember { mutableStateOf("") }
+    var historyClock by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L)
+            historyClock = System.currentTimeMillis()
+        }
+    }
     val timeFormatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
     val filteredHistory = remember(history, historyQuery) {
         HistoryQueryFilter.filter(history, historyQuery)
     }
-    val groupedHistory = remember(filteredHistory) {
-        HistoryDateGrouping.group(filteredHistory, System.currentTimeMillis())
+    val groupedHistory = remember(filteredHistory, historyClock) {
+        HistoryDateGrouping.group(filteredHistory, historyClock)
     }
 
     LazyColumn(
@@ -451,7 +460,7 @@ fun SystemAndHistoryScreen(
             groupedHistory.forEachIndexed { groupIndex, group ->
                 item(key = "history_day_$groupIndex") {
                     Text(
-                        text = group.label,
+                        text = HistoryDateGrouping.headerLabel(group),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
