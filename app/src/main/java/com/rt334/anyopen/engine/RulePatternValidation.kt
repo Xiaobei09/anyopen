@@ -1,5 +1,7 @@
 package com.rt334.anyopen.engine
 
+import com.rt334.anyopen.data.model.MatchCategory
+
 /**
  * Detects pattern tokens that can never match their category.
  *
@@ -14,6 +16,16 @@ package com.rt334.anyopen.engine
  * exists to route arbitrary hosts, schemes and link keywords.
  */
 object RulePatternValidation {
+
+    /** True when the category's matcher can never accept any of the decoded tokens. */
+    fun isPatternUnmatchable(category: MatchCategory, pattern: String): Boolean =
+        when (category) {
+            MatchCategory.MIME_TYPE, MatchCategory.SHARE_ACTION ->
+                unmatchableMimeTokens(pattern).isNotEmpty()
+            MatchCategory.EXTENSION ->
+                unmatchableExtensionTokens(pattern).isNotEmpty()
+            else -> false
+        }
 
     fun unmatchableMimeTokens(pattern: String): List<String> =
         MatchPatternTokens.parse(pattern).filter { token ->

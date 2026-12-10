@@ -61,6 +61,7 @@ import com.rt334.anyopen.data.model.MatchCategory
 import com.rt334.anyopen.data.model.RuleWithTargets
 import com.rt334.anyopen.engine.InstalledAppInfo
 import com.rt334.anyopen.engine.InstalledAppScanner
+import com.rt334.anyopen.engine.RulePatternValidation
 import com.rt334.anyopen.engine.SystemEntryAlias
 import com.rt334.anyopen.ui.RuleQueryFilter
 import com.rt334.anyopen.ui.RuleVisibilityFilter
@@ -368,6 +369,10 @@ private fun RouteRuleCard(
 ) {
     val rule = ruleWithTargets.rule
     val targets = ruleWithTargets.sortedTargets
+    val patternWarning = RulePatternValidation.isPatternUnmatchable(
+        rule.categoryEnum(),
+        rule.matchPattern
+    )
 
     Surface(
         shape = RoundedCornerShape(18.dp),
@@ -456,6 +461,21 @@ private fun RouteRuleCard(
                                 text = "→ ${rule.overrideMimeType}",
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+                    if (patternWarning) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            modifier = Modifier.testTag("rule_pattern_warning_${rule.id}")
+                        ) {
+                            Text(
+                                text = "匹配模式可能无效",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
                     }

@@ -1,5 +1,6 @@
 package com.rt334.anyopen.engine
 
+import com.rt334.anyopen.data.model.MatchCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -79,5 +80,47 @@ class RulePatternValidationTest {
     @Test
     fun `blank extension patterns report nothing`() {
         assertTrue(RulePatternValidation.unmatchableExtensionTokens(" , ; ").isEmpty())
+    }
+
+    @Test
+    fun `category helper flags mime and share rules only for bad tokens`() {
+        assertTrue(
+            RulePatternValidation.isPatternUnmatchable(MatchCategory.MIME_TYPE, "image")
+        )
+        assertTrue(
+            RulePatternValidation.isPatternUnmatchable(MatchCategory.MIME_TYPE, "image/png, video")
+        )
+        assertTrue(
+            RulePatternValidation.isPatternUnmatchable(MatchCategory.SHARE_ACTION, "text")
+        )
+        assertTrue(
+            !RulePatternValidation.isPatternUnmatchable(MatchCategory.MIME_TYPE, "image/png, */*")
+        )
+        assertTrue(
+            !RulePatternValidation.isPatternUnmatchable(MatchCategory.SHARE_ACTION, "text/plain")
+        )
+    }
+
+    @Test
+    fun `category helper flags unmatchable extensions only`() {
+        assertTrue(
+            RulePatternValidation.isPatternUnmatchable(MatchCategory.EXTENSION, "md, tar.gz")
+        )
+        assertTrue(
+            !RulePatternValidation.isPatternUnmatchable(MatchCategory.EXTENSION, "md, .PNG, 7z")
+        )
+        assertTrue(
+            !RulePatternValidation.isPatternUnmatchable(MatchCategory.EXTENSION, "*")
+        )
+    }
+
+    @Test
+    fun `url scheme rules are never flagged`() {
+        assertTrue(
+            !RulePatternValidation.isPatternUnmatchable(
+                MatchCategory.URL_SCHEME,
+                "image, tar.gz, whatever@host:8080"
+            )
+        )
     }
 }
