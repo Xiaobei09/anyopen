@@ -31,7 +31,7 @@ class AutoLaunchPolicyTest {
 
     @Test
     fun `activity recreation never auto launches again`() {
-        // Regression for e60b4b3 (introduced by 1be7351): the recreated instance
+        // Regression for b67851b (introduced by 1be7351): the recreated instance
         // must not replay a dispatch that the previous instance may already have done.
         assertFalse(Scenario(allowAutoLaunch = false).shouldAutoLaunch())
     }

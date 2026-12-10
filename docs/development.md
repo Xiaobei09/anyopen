@@ -37,30 +37,31 @@ git blame -L 210,230 -- app/src/main/java/com/example/engine/IntentEngine.kt
 
 | # | 问题 | 引入 commit | 修复 commit | 回归覆盖 |
 |---|------|-------------|-------------|----------|
-| 1 | 自动直达失败后停留在加载态，未回退到选择器 | 1be7351 | 3b852af | 手工：把规则默认目标改成不可调起的包名后打开文件，应显示选择器（Activity 控制流，未做 UI 自动化） |
-| 2 | 第二次打开/分享复用旧 Intent，界面不刷新 | 1be7351 | 3b852af | 手工：连续从两个应用分享不同文件，第二次应显示新内容（依赖 onNewIntent 生命周期） |
-| 3 | Activity 重建（旋转/进程恢复）后重复自动直达 | 1be7351 | e60b4b3 | `AutoLaunchPolicyTest`（6 例，含 recreation 回归） |
-| 4 | 目标级 MIME 无法区分「继承 / 保持原类型 / 指定值」 | 1be7351 | 3b852af | `AnyOpenRepositoryTest.target mime override distinguishes inherit and keep original` |
-| 5 | 目标级转发模式无法显式「保持原方式」 | 1be7351 | 3b852af | `AnyOpenRepositoryTest.target forward mode can explicitly keep original` |
-| 6 | 仅通过 ClipData 传递的多文件分享/文本丢失 | 1be7351 | 3b852af | `IntentEngineTest.parse send multiple falls back to all clip data uris`、`parse send text falls back to clip data text` |
-| 7 | 主线程解析 Intent/ContentResolver 导致首屏卡顿 | 1be7351 | 3b852af | 手工：从响应慢的 provider 分享文件，应先显示加载态而非黑屏（时序行为） |
-| 8 | 预设种子的「先查后插」存在并发竞态 | 1be7351 | 3b852af | `AnyOpenRepositoryTest.concurrent seeding still inserts a single preset set` |
-| 9 | 自定义规则排序错误 | 1be7351 | 3b852af | `AnyOpenRepositoryTest.custom rules are newest first and stay before presets` |
-| 10 | 扫描失败仍写入缓存时间戳，导致无法立即重试 | 1be7351 | 3b852af | `AnyOpenViewModelTest.failed scan does not start the cache window` |
-| 11 | 扫描成功结果未缓存，频繁触发全量扫描 | 1be7351 | 3b852af | `AnyOpenViewModelTest.successful scan is reused inside the ttl` |
-| 12 | 转发失败仍记录打开历史 | 1be7351 | 3b852af | 手工：给规则配置已卸载应用，失败后历史不应新增（依赖 Activity 生命周期） |
-| 13 | VIEW/SEND 也授予写 URI 权限，权限过宽 | 1be7351 | 3b852af | `ForwardPermissionsTest`（仅 EDIT 授予写权限） |
+| 1 | 自动直达失败后停留在加载态，未回退到选择器 | 1be7351 | ed75339 | 手工：把规则默认目标改成不可调起的包名后打开文件，应显示选择器（Activity 控制流，未做 UI 自动化） |
+| 2 | 第二次打开/分享复用旧 Intent，界面不刷新 | 1be7351 | ed75339 | 手工：连续从两个应用分享不同文件，第二次应显示新内容（依赖 onNewIntent 生命周期） |
+| 3 | Activity 重建（旋转/进程恢复）后重复自动直达 | 1be7351 | b67851b | `AutoLaunchPolicyTest`（6 例，含 recreation 回归） |
+| 4 | 目标级 MIME 无法区分「继承 / 保持原类型 / 指定值」 | 1be7351 | ed75339 | `AnyOpenRepositoryTest.target mime override distinguishes inherit and keep original` |
+| 5 | 目标级转发模式无法显式「保持原方式」 | 1be7351 | ed75339 | `AnyOpenRepositoryTest.target forward mode can explicitly keep original` |
+| 6 | 仅通过 ClipData 传递的多文件分享/文本丢失 | 1be7351 | ed75339 | `IntentEngineTest.parse send multiple falls back to all clip data uris`、`parse send text falls back to clip data text` |
+| 7 | 主线程解析 Intent/ContentResolver 导致首屏卡顿 | 1be7351 | ed75339 | 手工：从响应慢的 provider 分享文件，应先显示加载态而非黑屏（时序行为） |
+| 8 | 预设种子的「先查后插」存在并发竞态 | 1be7351 | ed75339 | `AnyOpenRepositoryTest.concurrent seeding still inserts a single preset set` |
+| 9 | 自定义规则排序错误 | 1be7351 | ed75339 | `AnyOpenRepositoryTest.custom rules are newest first and stay before presets` |
+| 10 | 扫描失败仍写入缓存时间戳，导致无法立即重试 | 1be7351 | ed75339 | `AnyOpenViewModelTest.failed scan does not start the cache window` |
+| 11 | 扫描成功结果未缓存，频繁触发全量扫描 | 1be7351 | ed75339 | `AnyOpenViewModelTest.successful scan is reused inside the ttl` |
+| 12 | 转发失败仍记录打开历史 | 1be7351 | ed75339 | 手工：给规则配置已卸载应用，失败后历史不应新增（依赖 Activity 生命周期） |
+| 13 | VIEW/SEND 也授予写 URI 权限，权限过宽 | 1be7351 | ed75339 | `ForwardPermissionsTest`（仅 EDIT 授予写权限） |
 
 ## 加固与优化记录
 
 | 改动 | commit | 说明 |
 |------|--------|------|
-| 主题图标单色层 | 99b599b | 适配 Android 13+ 主题图标 |
-| legacy 图标安全留白/圆形裁切 | b8614b7 | 避免桌面遮罩裁切图形 |
-| 装饰图转 WebP | 780008e | Release APK 减小约 1MB |
-| 包名清理 | 0eebe52 | `com.aistudio.anyopen.kxrmtq` → `com.rt334.anyopen` |
-| R8 代码/资源收缩 | a456302 | 枚举名 keep 规则见 `app/proguard-rules.pro`；Release APK 约 1.7MB |
-| GitHub Actions CI | 2a3ed0b..01db701 | 单测、lint、Debug 构建 |
+| 主题图标单色层 | f5a04b1 | 适配 Android 13+ 主题图标 |
+| legacy 图标安全留白/圆形裁切 | 28e03e2 | 避免桌面遮罩裁切图形 |
+| 装饰图转 WebP | 43dbe74 | Release APK 减小约 1MB |
+| 包名清理 | 8e8459e | `com.aistudio.anyopen.kxrmtq` → `com.rt334.anyopen` |
+| R8 代码/资源收缩 | c36a61c | 枚举名 keep 规则见 `app/proguard-rules.pro`；Release APK 约 1.7MB |
+| Gradle wrapper 升级 | d26dd98 | 9.3.1 → 9.9.3，消除 CI 的过时注解 |
+| GitHub Actions CI | cd6c45e..9f62d3f | 单测、lint、Debug 构建 |
 
 ## 测试基线
 
