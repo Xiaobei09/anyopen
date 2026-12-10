@@ -137,7 +137,7 @@ fun AppsLibraryScreen(
                             onClick = { searchQuery = "" },
                             modifier = Modifier.testTag("apps_library_search_clear")
                         ) {
-                            Icon(Icons.Filled.Close, contentDescription = "清空")
+                            Icon(Icons.Filled.Close, contentDescription = "清空搜索")
                         }
                     }
                 },

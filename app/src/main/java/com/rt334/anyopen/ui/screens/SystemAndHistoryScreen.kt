@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -400,20 +401,24 @@ fun SystemAndHistoryScreen(
                         .fillMaxWidth()
                         .testTag("history_search_input"),
                     singleLine = true,
-                    label = { Text("搜索历史记录") },
-                    placeholder = { Text("名称、URI、应用或规则") },
+                    placeholder = { Text("搜索名称、URI、应用或规则") },
+                    leadingIcon = {
+                        Icon(imageVector = Icons.Filled.Search, contentDescription = null)
+                    },
                     trailingIcon = {
                         if (historyQuery.isNotEmpty()) {
-                            IconButton(onClick = { historyQuery = "" }) {
+                            IconButton(
+                                onClick = { historyQuery = "" },
+                                modifier = Modifier.testTag("history_search_clear")
+                            ) {
                                 Icon(
                                     imageVector = Icons.Filled.Close,
-                                    contentDescription = "清空搜索",
-                                    modifier = Modifier.size(18.dp)
+                                    contentDescription = "清空搜索"
                                 )
                             }
                         }
                     },
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(14.dp)
                 )
             }
         }
@@ -442,12 +447,23 @@ fun SystemAndHistoryScreen(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "没有匹配的历史记录，试试其他关键词。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(18.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "没有匹配「${historyQuery.trim()}」的历史记录",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = { historyQuery = "" },
+                            modifier = Modifier.testTag("history_clear_query")
+                        ) {
+                            Text("清空搜索")
+                        }
+                    }
                 }
             }
         } else {
