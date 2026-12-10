@@ -55,6 +55,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 16 | 规则自测台的扩展名/MIME 样例使用 `file://` 假路径，Android 7+ 转发时抛 `FileUriExposedException` | 1be7351 | bc5b8f3 | `RuleSampleFileProviderTest`；手工：扩展名/MIME 规则点「测试弹窗」应弹出选择器且目标应用能读到缓存样例 |
 | 17 | 自定义协议输入与规则样例被强制拼成 `https://`，`magnet`/`tel` 规则永远测不中 | 1be7351 | bc5b8f3 | `TestIntentSamplesTest`（4 例：输入归一化、协议样例、MIME 扩展名） |
 | 18 | 删除全部规则后，预设会在下次启动或打开文件时重新种入 | 1be7351 | ccd14ea | `AnyOpenRepositoryTest.deleting every rule does not resurrect presets` |
+| 19 | 停用导入的规则后再次导入同一备份，会追加一份启用状态的副本 | 307def8 | 1b5e9fd | `AnyOpenRepositoryTest.importing the same backup after disabling a rule is still skipped`、`a disabled backup does not duplicate an enabled existing rule` |
 
 ## 加固与优化记录
 
@@ -80,7 +81,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 目标顺序调整 | 20177a2 | 规则详情支持上移/下移非首选目标；默认目标固定置顶，新增目标追加到末尾，`AnyOpenRepositoryTest` 覆盖重排、边界与追加 |
 | 规则备份与迁移 | 14277d0 | 「接管与测试」支持导出全部规则为 JSON 并导入追加；导入始终生成自定义规则、保留目标顺序与首选标记，`RuleBackupCodec` 容错未知枚举与坏条目，`RuleBackupTest`、`AnyOpenRepositoryTest` 覆盖往返与重复导入 |
 | 规则启用/停用 | fdc16b9 | 数据库版本升至 v2，迁移仅为 `open_rules` 增加 `enabled INTEGER NOT NULL DEFAULT 1`；停用规则不参与匹配，列表显示「已停用」，备份导入导出保留开关状态，`AnyOpenDatabaseMigrationTest` 验证 v1→v2 与重开后的停用状态 |
-| 规则导入去重 | 307def8 | 导入前用完整内容指纹（含目标顺序、默认标记、转发方式、启用状态）比对现有规则，完全相同则跳过；Toast 反馈导入/跳过数量，同一备份重复导入幂等，`AnyOpenRepositoryTest` 覆盖同备份、同现有规则与内容差异场景 |
+| 规则导入去重 | 307def8 | 导入前用内容指纹（规则名、分类、匹配内容、转发方式、自动直达、图标、目标顺序与首选标记；本地启用状态不参与）比对现有规则，完全相同则跳过；Toast 反馈导入/跳过数量，同一备份重复导入幂等，`AnyOpenRepositoryTest` 覆盖同备份、停用后重导、同现有规则与内容差异场景 |
 | 历史记录快捷操作 | 75b05a2 | 历史条目可一键复制原始 URI；网页链接与 `magnet:`、`tel:` 等协议可再次经选择器打开；纯文本分享不提供复制/重开，`HistoryEntryActionsTest` 覆盖 URI 识别与协议白名单 |
 
 ## 测试基线
@@ -89,5 +90,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：76 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 18、RuleBackup 3、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10）
+- 单元测试：78 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 20、RuleBackup 3、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
