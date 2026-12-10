@@ -3,10 +3,15 @@ package com.rt334.anyopen.engine
 /**
  * Detects pattern tokens that can never match their category.
  *
- * MIME matching accepts concrete type/subtype pairs, the universal wildcard
- * and wildcard subtypes; a bare token like `image` silently never matches.
- * Extension and URL tokens stay intentionally permissive because the app exists
- * to route arbitrary suffixes, hosts and custom schemes.
+ * MIME matching (used by both MIME type rules and system-share rules) accepts
+ * concrete type/subtype pairs, the universal wildcard and wildcard subtypes; a
+ * bare token like `image` silently never matches.
+ *
+ * Extension matching compares the token with the lowercased substring after the
+ * final dot of the file name, which is limited to 1-10 letters or digits. A
+ * compound suffix like `tar.gz` therefore never matches, nor does a token that
+ * carries punctuation. URL tokens stay intentionally permissive because the app
+ * exists to route arbitrary hosts, schemes and link keywords.
  */
 object RulePatternValidation {
 
@@ -14,4 +19,11 @@ object RulePatternValidation {
         MatchPatternTokens.parse(pattern).filter { token ->
             token != "*" && token != "*/*" && '/' !in token
         }
+
+    fun unmatchableExtensionTokens(pattern: String): List<String> =
+        MatchPatternTokens.parse(pattern).filter { token ->
+            token != "*" && (token.length > MAX_EXTENSION_LENGTH || token.any { !it.isLetterOrDigit() })
+        }
+
+    private const val MAX_EXTENSION_LENGTH = 10
 }

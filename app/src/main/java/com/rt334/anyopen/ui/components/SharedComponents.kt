@@ -586,8 +586,15 @@ fun RuleEditorSheet(
         )
     }
     val invalidMimeTokens = remember(category, pattern) {
-        if (category == MatchCategory.MIME_TYPE) {
+        if (category == MatchCategory.MIME_TYPE || category == MatchCategory.SHARE_ACTION) {
             RulePatternValidation.unmatchableMimeTokens(pattern)
+        } else {
+            emptyList()
+        }
+    }
+    val invalidExtensionTokens = remember(category, pattern) {
+        if (category == MatchCategory.EXTENSION) {
+            RulePatternValidation.unmatchableExtensionTokens(pattern)
         } else {
             emptyList()
         }
@@ -684,6 +691,17 @@ fun RuleEditorSheet(
                     modifier = Modifier
                         .padding(top = 6.dp)
                         .testTag("rule_mime_hint")
+                )
+            }
+
+            if (invalidExtensionTokens.isNotEmpty()) {
+                Text(
+                    text = "扩展名只匹配文件最后一个「.」后的 1–10 位字母或数字，当前无法命中：${invalidExtensionTokens.joinToString("、")}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .testTag("rule_extension_hint")
                 )
             }
 
