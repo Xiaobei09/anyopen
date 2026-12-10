@@ -1,0 +1,19 @@
+package com.rt334.anyopen.ui
+
+/**
+ * Builds the confirmation copy shown before clearing the whole open history.
+ *
+ * The visible list may be filtered, but clearing always removes every stored
+ * entry, so the prompt spells out both totals to avoid accidental data loss.
+ */
+object HistoryClearPrompt {
+
+    fun summary(totalCount: Int, filteredCount: Int, hasQuery: Boolean): String {
+        val tail = "且无法恢复。"
+        return if (hasQuery && filteredCount < totalCount) {
+            "将删除全部 $totalCount 条历史记录（当前搜索显示 $filteredCount 条），$tail"
+        } else {
+            "将删除全部 $totalCount 条历史记录，$tail"
+        }
+    }
+}

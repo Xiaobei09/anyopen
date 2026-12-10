@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.rt334.anyopen.data.model.OpenHistoryEntity
 import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.SystemEntryAlias
+import com.rt334.anyopen.ui.HistoryClearPrompt
 import com.rt334.anyopen.ui.HistoryDateGrouping
 import com.rt334.anyopen.ui.HistoryEntryActions
 import com.rt334.anyopen.ui.HistoryQueryFilter
@@ -86,6 +87,7 @@ fun SystemAndHistoryScreen(
     var testUrl by remember { mutableStateOf("https://github.com") }
     var testShareText by remember { mutableStateOf("测试通过任意打开转发文本内容") }
     var showRestorePresetsConfirm by remember { mutableStateOf(false) }
+    var showClearHistoryConfirm by remember { mutableStateOf(false) }
     var historyDetail by remember { mutableStateOf<OpenHistoryEntity?>(null) }
     var historyQuery by remember { mutableStateOf("") }
     val timeFormatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
@@ -375,10 +377,7 @@ fun SystemAndHistoryScreen(
                 }
                 if (history.isNotEmpty()) {
                     TextButton(
-                        onClick = {
-                            historyQuery = ""
-                            onClearHistory()
-                        },
+                        onClick = { showClearHistoryConfirm = true },
                         modifier = Modifier.testTag("clear_history_button")
                     ) {
                         Icon(Icons.Filled.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -544,6 +543,42 @@ fun SystemAndHistoryScreen(
         }
 
         item { Spacer(modifier = Modifier.height(72.dp)) }
+    }
+
+    if (showClearHistoryConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearHistoryConfirm = false },
+            title = { Text("清空历史记录") },
+            text = {
+                Text(
+                    HistoryClearPrompt.summary(
+                        totalCount = history.size,
+                        filteredCount = filteredHistory.size,
+                        hasQuery = historyQuery.isNotBlank()
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showClearHistoryConfirm = false
+                        historyQuery = ""
+                        onClearHistory()
+                    },
+                    modifier = Modifier.testTag("confirm_clear_history_button")
+                ) {
+                    Text("清空")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showClearHistoryConfirm = false },
+                    modifier = Modifier.testTag("cancel_clear_history_button")
+                ) {
+                    Text("取消")
+                }
+            }
+        )
     }
 
     if (showRestorePresetsConfirm) {
