@@ -77,6 +77,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | CI 缓存 Robolectric SDK | b457ec5 | 缓存 `~/.m2` 下的 `android-all-instrumented`，避免运行时下载抖动造成假红 |
 | 应用扫描失败提示 | 21eea51 | 应用库在扫描失败时显示横幅并可一键重试；`AnyOpenViewModelTest` 覆盖错误标志与重试清除 |
 | 规则详情标签预取 | 9a8d7d4 | 详情页缺失的目标标签在 IO 线程解析；选择器点击回调不再兜底查询 `PackageManager` |
+| 目标顺序调整 | 20177a2 | 规则详情支持上移/下移非首选目标；默认目标固定置顶，新增目标追加到末尾，`AnyOpenRepositoryTest` 覆盖重排、边界与追加 |
 
 ## 测试基线
 
@@ -84,5 +85,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：51 个（IntentEngine 11、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 9、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7）
+- 单元测试：54 个（IntentEngine 11、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 12、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
