@@ -80,6 +80,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun RuleDetailScreen(
     ruleWithTargets: RuleWithTargets?,
+    allRules: List<RuleWithTargets>,
     installedApps: List<InstalledAppInfo>,
     appScanner: InstalledAppScanner,
     onBack: () -> Unit,
@@ -567,6 +568,7 @@ fun RuleDetailScreen(
     if (showRuleEditor) {
         RuleEditorSheet(
             existingRule = rule,
+            existingRules = allRules,
             onDismiss = { showRuleEditor = false },
             onSave = { name, category, pattern, sourceAction, overrideMime, forwardMode, autoLaunch, iconKey ->
                 onUpdateRule(

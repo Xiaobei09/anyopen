@@ -539,6 +539,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
 
                             RuleDetailScreen(
                                 ruleWithTargets = detailRule,
+                                allRules = rules,
                                 installedApps = installedApps,
                                 appScanner = viewModel.appScanner,
                                 onBack = { navController.popBackStack() },
@@ -578,6 +579,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
         val preApp = preselectedAppForNewRule
         RuleEditorSheet(
             existingRule = null,
+            existingRules = rules,
             initialName = if (preApp != null) "${preApp.label} 专属打开方式" else "",
             onDismiss = {
                 showCreateRuleSheet = false

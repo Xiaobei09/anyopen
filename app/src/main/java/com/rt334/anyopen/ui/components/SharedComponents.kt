@@ -81,8 +81,10 @@ import androidx.core.graphics.drawable.toBitmap
 import com.rt334.anyopen.data.model.ForwardActionMode
 import com.rt334.anyopen.data.model.MatchCategory
 import com.rt334.anyopen.data.model.OpenRuleEntity
+import com.rt334.anyopen.data.model.RuleWithTargets
 import com.rt334.anyopen.engine.InstalledAppInfo
 import com.rt334.anyopen.engine.InstalledAppScanner
+import com.rt334.anyopen.engine.RuleConflictDetector
 import com.rt334.anyopen.ui.theme.MonoTagStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -544,6 +546,7 @@ fun AppPickerBottomSheet(
 @Composable
 fun RuleEditorSheet(
     existingRule: OpenRuleEntity?,
+    existingRules: List<RuleWithTargets> = emptyList(),
     initialName: String = "",
     initialCategory: MatchCategory = MatchCategory.EXTENSION,
     initialPattern: String = "",
@@ -573,6 +576,14 @@ fun RuleEditorSheet(
     val mimePresets = listOf("" to "不修改", "text/plain" to "text/plain", "image/*" to "image/*", "video/*" to "video/*", "audio/*" to "audio/*", "*/*" to "*/*")
 
     val canSave = name.isNotBlank() && pattern.isNotBlank()
+    val conflictingRule = remember(category, pattern, existingRules, existingRule?.id) {
+        RuleConflictDetector.findConflict(
+            category = category,
+            pattern = pattern,
+            rules = existingRules,
+            excludingRuleId = existingRule?.id
+        )
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -645,6 +656,17 @@ fun RuleEditorSheet(
                     .testTag("rule_pattern_input"),
                 shape = RoundedCornerShape(12.dp)
             )
+
+            if (conflictingRule != null) {
+                Text(
+                    text = "已有相同匹配的规则「${conflictingRule.rule.name}」，保存后将同时生效",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .testTag("rule_conflict_hint")
+                )
+            }
 
             Spacer(modifier = Modifier.height(14.dp))
             Text(
