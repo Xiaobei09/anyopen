@@ -71,4 +71,4 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ```
 
 - 单元测试：29 个（IntentEngine 8、Repository 6、SystemAlias 3、ViewModel 2、AutoLaunchPolicy 6、ForwardPermissions 4）
-- Lint：0 errors / 22 warnings（依赖升级与包可见性提示）
+- Lint：0 errors / 21 warnings（依赖升级与包可见性提示）

@@ -14,7 +14,7 @@ class ForwardPermissionsTest {
 
     @Test
     fun `view requests do not write`() {
-        // Regression for 3b852af (introduced by 1be7351): write access was granted
+        // Regression for ed75339 (introduced by 1be7351): write access was granted
         // too broadly; a viewer only needs read access.
         assertFalse(ForwardPermissions.grantsWritePermission(Intent.ACTION_VIEW))
     }
