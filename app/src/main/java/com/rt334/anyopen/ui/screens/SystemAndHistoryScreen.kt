@@ -278,7 +278,7 @@ fun SystemAndHistoryScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "导出包含全部打开方式与目标应用配置的 JSON；导入会作为自定义规则追加，不会覆盖现有规则。",
+                        text = "导出包含全部打开方式与目标应用配置的 JSON；导入会作为自定义规则追加，完全相同的规则自动跳过，不会覆盖现有规则。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

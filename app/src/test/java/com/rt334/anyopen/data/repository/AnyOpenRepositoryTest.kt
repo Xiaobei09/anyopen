@@ -285,7 +285,7 @@ class AnyOpenRepositoryTest {
     }
 
     @Test
-    fun `importing twice appends duplicates without replacing existing rules`() = runTest {
+    fun `importing the same backup twice skips identical rules`() = runTest {
         val backup = listOf(
             BackupRule(
                 name = "重复导入",
@@ -295,11 +295,60 @@ class AnyOpenRepositoryTest {
         )
 
         assertEquals(1, repository.importRules(backup))
-        assertEquals(1, repository.importRules(backup))
+        assertEquals(0, repository.importRules(backup))
 
         val all = repository.getAllRulesOnce()
-        assertEquals(2, all.size)
-        assertTrue(all.all { it.rule.name == "重复导入" && !it.rule.isPreset })
+        assertEquals(1, all.size)
+        assertTrue(all.single().rule.name == "重复导入" && !all.single().rule.isPreset)
+    }
+
+    @Test
+    fun `importing a rule identical to an existing rule is skipped`() = runTest {
+        repository.createRule(
+            OpenRuleEntity(
+                name = "已有规则",
+                matchCategory = MatchCategory.EXTENSION.name,
+                matchPattern = "md",
+                createdAt = 10_000
+            )
+        )
+
+        val imported = repository.importRules(
+            listOf(
+                BackupRule(
+                    name = "已有规则",
+                    category = MatchCategory.EXTENSION.name,
+                    pattern = "md"
+                )
+            )
+        )
+
+        assertEquals(0, imported)
+        assertEquals(1, repository.getAllRulesOnce().size)
+    }
+
+    @Test
+    fun `importing a rule with different content or targets still appends`() = runTest {
+        val base = BackupRule(
+            name = "可变规则",
+            category = MatchCategory.EXTENSION.name,
+            pattern = "md",
+            targets = listOf(BackupTarget(packageName = "com.example.one"))
+        )
+
+        assertEquals(1, repository.importRules(listOf(base)))
+        assertEquals(1, repository.importRules(listOf(base.copy(pattern = "txt"))))
+        assertEquals(
+            1,
+            repository.importRules(
+                listOf(
+                    base.copy(
+                        targets = listOf(BackupTarget(packageName = "com.example.two"))
+                    )
+                )
+            )
+        )
+        assertEquals(3, repository.getAllRulesOnce().size)
     }
 
     @Test

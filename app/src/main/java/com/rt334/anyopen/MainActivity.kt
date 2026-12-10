@@ -217,11 +217,13 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                     ).show()
 
                     else -> viewModel.importRules(decoded) { count ->
-                        Toast.makeText(
-                            context,
-                            "已导入 $count 条规则",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        val skipped = decoded.size - count
+                        val message = if (skipped > 0) {
+                            "已导入 $count 条，跳过 $skipped 条重复"
+                        } else {
+                            "已导入 $count 条规则"
+                        }
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                     }
                 }
             }

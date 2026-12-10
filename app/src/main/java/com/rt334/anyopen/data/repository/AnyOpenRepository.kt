@@ -1,6 +1,7 @@
 package com.rt334.anyopen.data.repository
 
 import com.rt334.anyopen.data.backup.BackupRule
+import com.rt334.anyopen.data.backup.BackupTarget
 import com.rt334.anyopen.data.local.AnyOpenDao
 import com.rt334.anyopen.data.local.PresetSeedStore
 import com.rt334.anyopen.data.model.ForwardActionMode
@@ -194,11 +195,20 @@ class AnyOpenRepository(
 
     /**
      * Appends every backup rule as a custom rule. Imported rules never become
-     * presets, so deleting them cannot resurrect the built-in set.
+     * presets, so deleting them cannot resurrect the built-in set. Rules that
+     * already exist with identical content (including ordered targets) are
+     * skipped, which makes importing the same backup twice idempotent.
+     *
+     * @return how many rules were inserted.
      */
     suspend fun importRules(rules: List<BackupRule>): Int {
+        val fingerprints = dao.getAllRulesWithTargetsOnce()
+            .map { it.fingerprint() }
+            .toMutableSet()
         var imported = 0
         rules.forEach { backup ->
+            if (!fingerprints.add(backup.fingerprint())) return@forEach
+
             val rule = OpenRuleEntity(
                 name = backup.name,
                 matchCategory = backup.category,
@@ -266,3 +276,74 @@ class AnyOpenRepository(
             }
         )
 }
+
+/** Content identity used to make repeated imports idempotent. */
+private data class RuleFingerprint(
+    val name: String,
+    val category: String,
+    val pattern: String,
+    val sourceAction: String,
+    val overrideMime: String,
+    val forwardMode: String,
+    val autoLaunch: Boolean,
+    val iconKey: String,
+    val enabled: Boolean,
+    val targets: List<TargetFingerprint>
+)
+
+private data class TargetFingerprint(
+    val packageName: String,
+    val activityName: String,
+    val overrideMime: String,
+    val forwardMode: String,
+    val isDefault: Boolean
+)
+
+private fun RuleWithTargets.fingerprint() = RuleFingerprint(
+    name = rule.name,
+    category = rule.matchCategory,
+    pattern = rule.matchPattern,
+    sourceAction = rule.sourceAction,
+    overrideMime = rule.overrideMimeType,
+    forwardMode = rule.forwardActionMode,
+    autoLaunch = rule.autoLaunch,
+    iconKey = rule.iconKey,
+    enabled = rule.enabled,
+    targets = sortedTargets.map { it.fingerprint() }
+)
+
+private fun RuleTargetAppEntity.fingerprint() = TargetFingerprint(
+    packageName = packageName,
+    activityName = activityName,
+    overrideMime = customOverrideMime,
+    forwardMode = customForwardMode,
+    isDefault = isDefault
+)
+
+private fun BackupRule.fingerprint() = RuleFingerprint(
+    name = name,
+    category = category,
+    pattern = pattern,
+    sourceAction = sourceAction,
+    overrideMime = overrideMime,
+    forwardMode = forwardMode,
+    autoLaunch = autoLaunch,
+    iconKey = iconKey,
+    enabled = enabled,
+    // The importer normalizes target order to default-first, matching
+    // [RuleWithTargets.sortedTargets]; compare against that same order.
+    targets = targets.withIndex()
+        .sortedWith(
+            compareByDescending<IndexedValue<BackupTarget>> { it.value.isDefault }
+                .thenBy { it.index }
+        )
+        .map { it.value.fingerprint() }
+)
+
+private fun BackupTarget.fingerprint() = TargetFingerprint(
+    packageName = packageName,
+    activityName = activityName,
+    overrideMime = customOverrideMime,
+    forwardMode = customForwardMode,
+    isDefault = isDefault
+)
