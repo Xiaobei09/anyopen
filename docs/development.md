@@ -74,6 +74,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 应用图标与标签缓存可失效 | 74b8a43 | 监听 `PACKAGE_*` 与 `LOCALE_CHANGED`，按包或全量清理缓存；`InstalledAppScannerTest.invalidate cache refreshes a renamed app label` |
 | 规则列表即时搜索 | 98768e5 | 按规则名、匹配内容、分类/转发方式标签与已绑定应用（含应用名）过滤，多关键词需同时命中；`RuleQueryFilterTest` 覆盖空白查询、大小写、目标匹配与 AND 语义 |
 | 选择器标签预取 | 1235c48 | 命中规则的固定目标应用名在 IO 线程批量解析，组合期不再触发 `PackageManager` IPC |
+| CI 缓存 Robolectric SDK | b457ec5 | 缓存 `~/.m2` 下的 `android-all-instrumented`，避免运行时下载抖动造成假红 |
 
 ## 测试基线
 
