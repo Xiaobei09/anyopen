@@ -197,7 +197,9 @@ class AnyOpenRepository(
      * Appends every backup rule as a custom rule. Imported rules never become
      * presets, so deleting them cannot resurrect the built-in set. Rules that
      * already exist with identical content (including ordered targets) are
-     * skipped, which makes importing the same backup twice idempotent.
+     * skipped, which makes importing the same backup twice idempotent. The
+     * local enable toggle is ignored for identity, so disabling an imported
+     * rule never turns a re-import into an enabled duplicate.
      *
      * @return how many rules were inserted.
      */
@@ -277,7 +279,12 @@ class AnyOpenRepository(
         )
 }
 
-/** Content identity used to make repeated imports idempotent. */
+/**
+ * Content identity used to make repeated imports idempotent.
+ *
+ * The local enable toggle is deliberately excluded: disabling a rule must not
+ * make a later re-import of the same backup append an enabled duplicate.
+ */
 private data class RuleFingerprint(
     val name: String,
     val category: String,
@@ -287,7 +294,6 @@ private data class RuleFingerprint(
     val forwardMode: String,
     val autoLaunch: Boolean,
     val iconKey: String,
-    val enabled: Boolean,
     val targets: List<TargetFingerprint>
 )
 
@@ -308,7 +314,6 @@ private fun RuleWithTargets.fingerprint() = RuleFingerprint(
     forwardMode = rule.forwardActionMode,
     autoLaunch = rule.autoLaunch,
     iconKey = rule.iconKey,
-    enabled = rule.enabled,
     targets = sortedTargets.map { it.fingerprint() }
 )
 
@@ -329,7 +334,6 @@ private fun BackupRule.fingerprint() = RuleFingerprint(
     forwardMode = forwardMode,
     autoLaunch = autoLaunch,
     iconKey = iconKey,
-    enabled = enabled,
     // The importer normalizes target order to default-first, matching
     // [RuleWithTargets.sortedTargets]; compare against that same order.
     targets = targets.withIndex()

@@ -303,6 +303,47 @@ class AnyOpenRepositoryTest {
     }
 
     @Test
+    fun `importing the same backup after disabling a rule is still skipped`() = runTest {
+        val backup = listOf(
+            BackupRule(
+                name = "停用后重复导入",
+                category = MatchCategory.SHARE_ACTION.name,
+                pattern = "text/plain"
+            )
+        )
+
+        assertEquals(1, repository.importRules(backup))
+        val importedRule = repository.getAllRulesOnce().single().rule
+        repository.updateRule(importedRule.copy(enabled = false))
+
+        assertEquals(0, repository.importRules(backup))
+
+        val all = repository.getAllRulesOnce()
+        assertEquals(1, all.size)
+        assertFalse(all.single().rule.enabled)
+    }
+
+    @Test
+    fun `a disabled backup does not duplicate an enabled existing rule`() = runTest {
+        val backup = BackupRule(
+            name = "启用状态不同",
+            category = MatchCategory.EXTENSION.name,
+            pattern = "md",
+            enabled = true
+        )
+
+        assertEquals(1, repository.importRules(listOf(backup)))
+        assertEquals(
+            0,
+            repository.importRules(listOf(backup.copy(enabled = false)))
+        )
+
+        val all = repository.getAllRulesOnce()
+        assertEquals(1, all.size)
+        assertTrue(all.single().rule.enabled)
+    }
+
+    @Test
     fun `importing a rule identical to an existing rule is skipped`() = runTest {
         repository.createRule(
             OpenRuleEntity(
