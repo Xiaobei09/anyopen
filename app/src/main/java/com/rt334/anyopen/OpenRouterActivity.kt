@@ -247,6 +247,7 @@ class OpenRouterActivity : ComponentActivity() {
 private data class PinnedCandidate(
     val target: RuleTargetAppEntity,
     val ruleName: String,
+    val matchReason: String,
     val effectiveOverrideMime: String,
     val effectiveForwardMode: ForwardActionMode
 )
@@ -364,7 +365,7 @@ private fun OpenRouterOverlay(
                 if (seen.add(key)) {
                     val effMime = target.effectiveOverrideMime(r.overrideMimeType)
                     val effMode = target.effectiveForwardMode(r.forwardModeEnum())
-                    result.add(PinnedCandidate(target, r.name, effMime, effMode))
+                    result.add(PinnedCandidate(target, r.name, matched.matchReason, effMime, effMode))
                 }
             }
         }
@@ -464,7 +465,7 @@ private fun OpenRouterOverlay(
                     }
                     if (topMatch != null) {
                         MonoBadge(
-                            text = "命中: ${topMatch.ruleWithTargets.rule.name}",
+                            text = "命中: ${topMatch.ruleWithTargets.rule.name} · ${topMatch.matchReason}",
                             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                             contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                         )
@@ -579,6 +580,7 @@ private fun OpenRouterOverlay(
                                             append(finalMime)
                                         }
                                     },
+                                    reason = candidate.matchReason,
                                     badgeText = if (candidate.target.isDefault) "首选" else "自定义",
                                     highlighted = true,
                                     appScanner = app.appScanner,
@@ -777,6 +779,7 @@ private fun ChooserAppRow(
     packageName: String,
     appLabel: String,
     subtitle: String,
+    reason: String? = null,
     badgeText: String,
     highlighted: Boolean,
     appScanner: com.rt334.anyopen.engine.InstalledAppScanner,
@@ -837,6 +840,15 @@ private fun ChooserAppRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (reason != null) {
+                    Text(
+                        text = reason,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.OpenInNew,

@@ -246,6 +246,62 @@ class IntentEngineTest {
         assertTrue(IntentEngine.matchRules(incoming(), listOf(disabled)).isEmpty())
     }
 
+    @Test
+    fun `match reasons describe why each category matched`() {
+        val web = incoming(
+            uri = Uri.parse("https://github.com/rt334"),
+            extension = "",
+            mimeType = "text/uri-list",
+            scheme = "https",
+            host = "github.com",
+            displayName = "github.com/rt334"
+        )
+        assertEquals(
+            "匹配域名 github.com",
+            IntentEngine.matchRules(
+                web,
+                listOf(rule(1, MatchCategory.URL_SCHEME, "github.com", "ACTION_VIEW"))
+            ).single().matchReason
+        )
+
+        assertEquals(
+            "匹配扩展名 .md",
+            IntentEngine.matchRules(
+                incoming(),
+                listOf(rule(2, MatchCategory.EXTENSION, "md"))
+            ).single().matchReason
+        )
+
+        val document = incoming(
+            uri = Uri.parse("content://docs/a.pdf"),
+            extension = "pdf",
+            mimeType = "application/pdf",
+            displayName = "a.pdf"
+        )
+        assertEquals(
+            "匹配类型 application/pdf",
+            IntentEngine.matchRules(
+                document,
+                listOf(rule(3, MatchCategory.MIME_TYPE, "application/pdf"))
+            ).single().matchReason
+        )
+
+        val shared = incoming(
+            action = Intent.ACTION_SEND,
+            uri = Uri.parse("content://docs/pic.png"),
+            extension = "png",
+            mimeType = "image/png",
+            displayName = "pic.png"
+        )
+        assertEquals(
+            "匹配系统分享 (image/png)",
+            IntentEngine.matchRules(
+                shared,
+                listOf(rule(4, MatchCategory.SHARE_ACTION, "image/*", "ACTION_SEND"))
+            ).single().matchReason
+        )
+    }
+
     private fun Intent.streamUris(): List<Uri> =
         getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
 
