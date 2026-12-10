@@ -480,7 +480,7 @@ fun AppPickerBottomSheet(
                                     ) {
                                         Icon(
                                             imageVector = if (isExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                                            contentDescription = "展开指定活动入口"
+                                            contentDescription = "展开指定 Activity 入口"
                                         )
                                     }
                                 }
