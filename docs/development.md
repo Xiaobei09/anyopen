@@ -58,6 +58,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 19 | 停用导入的规则后再次导入同一备份，会追加一份启用状态的副本 | 307def8 | 1b5e9fd | `AnyOpenRepositoryTest.importing the same backup after disabling a rule is still skipped`、`a disabled backup does not duplicate an enabled existing rule` |
 | 20 | 应用库展开按钮的无障碍文案仍写作「活动」，与界面其余「Activity 入口」不一致 | 1be7351 | 00aa10b | 手工：开启 TalkBack 或查看语义树，展开按钮应读作「展开指定 Activity 入口」（纯文案，无逻辑分支可断言） |
 | 21 | 「接管与测试」的测试按钮与输入框描边、高度不一致，按钮比输入框短一截 | 1be7351 | d1397c9 | 手工：进入接管与测试，两组输入框右侧图标按钮应与输入框描边严格对齐（Compose 布局几何，未做 UI 自动化） |
+| 22 | 应用内图标与桌面表现不一致：自适应图标按 108dp 全幅绘制，桌面只显示中央 72dp，应用内偏小；启动图标前景底色与背景不一致出现浅色方块，单色图标字形偏大 | 1be7351 | dc65228 | 手工：桌面与应用库对比同一自适应应用图标，字形占比应一致；Android 13+ 开启主题图标后单色字形应与彩色同比例；桌面图标不应出现比背景更浅的方块 |
 
 ## 加固与优化记录
 
