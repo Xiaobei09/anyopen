@@ -1,0 +1,95 @@
+package com.rt334.anyopen.ui
+
+import com.rt334.anyopen.data.model.OpenHistoryEntity
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.Calendar
+import java.util.TimeZone
+
+class HistoryDateGroupingTest {
+
+    private val zone = TimeZone.getTimeZone("Asia/Shanghai")
+
+    private fun entry(id: Long, millis: Long) = OpenHistoryEntity(
+        id = id,
+        displayName = "entry-$id",
+        uriString = "content://docs/$id",
+        mimeType = "text/plain",
+        sourceAction = "VIEW",
+        targetPackageName = "com.example.app",
+        targetAppName = "示例应用",
+        matchedRuleName = "文本与代码文件",
+        timestamp = millis
+    )
+
+    private fun millis(year: Int, month: Int, day: Int, hour: Int, minute: Int = 0): Long =
+        Calendar.getInstance(zone).apply {
+            clear()
+            set(year, month - 1, day, hour, minute, 0)
+        }.timeInMillis
+
+    @Test
+    fun `today yesterday and older are labelled in order`() {
+        val now = millis(2026, 12, 10, 12)
+        val groups = HistoryDateGrouping.group(
+            listOf(
+                entry(1, millis(2026, 12, 10, 8)),
+                entry(2, millis(2026, 12, 9, 23, 30)),
+                entry(3, millis(2026, 12, 8, 9))
+            ),
+            now,
+            zone
+        )
+
+        assertEquals(listOf("今天", "昨天", "更早"), groups.map { it.label })
+        assertEquals(listOf(1L, 2L, 3L), groups.flatMap { group -> group.entries.map { it.id } })
+    }
+
+    @Test
+    fun `entries on the same day share one group`() {
+        val now = millis(2026, 12, 10, 12)
+        val groups = HistoryDateGrouping.group(
+            listOf(
+                entry(1, millis(2026, 12, 10, 9)),
+                entry(2, millis(2026, 12, 10, 7)),
+                entry(3, millis(2026, 12, 9, 22))
+            ),
+            now,
+            zone
+        )
+
+        assertEquals(2, groups.size)
+        assertEquals(listOf(1L, 2L), groups[0].entries.map { it.id })
+        assertEquals(listOf(3L), groups[1].entries.map { it.id })
+    }
+
+    @Test
+    fun `exact midnight still belongs to today`() {
+        val now = millis(2026, 12, 10, 12)
+        val groups = HistoryDateGrouping.group(
+            listOf(entry(1, millis(2026, 12, 10, 0))),
+            now,
+            zone
+        )
+
+        assertEquals("今天", groups.single().label)
+    }
+
+    @Test
+    fun `year boundary labels the previous year as yesterday`() {
+        val now = millis(2027, 1, 1, 0, 30)
+        val groups = HistoryDateGrouping.group(
+            listOf(entry(1, millis(2026, 12, 31, 23))),
+            now,
+            zone
+        )
+
+        assertEquals("昨天", groups.single().label)
+    }
+
+    @Test
+    fun `empty history produces no groups`() {
+        assertTrue(HistoryDateGrouping.group(emptyList(), millis(2026, 12, 10, 12), zone).isEmpty())
+    }
+}

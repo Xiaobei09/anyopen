@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.rt334.anyopen.data.model.OpenHistoryEntity
 import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.SystemEntryAlias
+import com.rt334.anyopen.ui.HistoryDateGrouping
 import com.rt334.anyopen.ui.HistoryEntryActions
 import com.rt334.anyopen.ui.HistoryQueryFilter
 import com.rt334.anyopen.ui.components.AppIconView
@@ -90,6 +91,9 @@ fun SystemAndHistoryScreen(
     val timeFormatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
     val filteredHistory = remember(history, historyQuery) {
         HistoryQueryFilter.filter(history, historyQuery)
+    }
+    val groupedHistory = remember(filteredHistory) {
+        HistoryDateGrouping.group(filteredHistory, System.currentTimeMillis())
     }
 
     LazyColumn(
@@ -445,7 +449,18 @@ fun SystemAndHistoryScreen(
                 }
             }
         } else {
-            items(filteredHistory, key = { it.id }) { entry ->
+            groupedHistory.forEachIndexed { groupIndex, group ->
+                item(key = "history_day_$groupIndex") {
+                    Text(
+                        text = group.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .padding(start = 4.dp, top = 2.dp)
+                            .testTag("history_day_$groupIndex")
+                    )
+                }
+                items(group.entries, key = { it.id }) { entry ->
                 val copyableUri = remember(entry.uriString, entry.sourceAction) {
                     HistoryEntryActions.copyText(entry)
                 }
@@ -523,6 +538,7 @@ fun SystemAndHistoryScreen(
                             }
                         }
                     }
+                }
                 }
             }
         }
