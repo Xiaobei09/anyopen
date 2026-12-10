@@ -97,6 +97,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 历史分组打磨 | 0fcde32 | 分组标题显示条数（如「今天 (3)」）；界面每分钟刷新时钟，跨午夜后自动重算今天/昨天；`HistoryDateGroupingTest` 增至 7 例 |
 | 预设规则恢复 | 4003bf8 | 「接管与测试」可补回被删除的内置预设规则；按名称匹配，保留现有规则、目标应用与停用状态，仅规范化预设展示顺序；`AnyOpenRepositoryTest` 覆盖部分删除、目标/停用保留、重复恢复幂等与自定义规则不受影响 |
 | 规则列表标记无效模式 | b433c30 | MIME、系统分享与扩展名规则若包含永远无法命中的 token，列表卡片直接显示「匹配模式可能无效」；`RulePatternValidation.isPatternUnmatchable` 统一分类判据，`RulePatternValidationTest` 增至 13 例 |
+| 规则一键复制 | ae9e515 | 规则详情可复制整条规则：保留目标应用、排序、首选标记与目标级 MIME/转发覆盖；副本固定为自定义且默认停用，命名为「原名 副本」（重名时递增编号）；`RuleCopyNamingTest` 与 `AnyOpenRepositoryTest` 覆盖命名、覆盖复制与重复复制 |
 
 ## 测试基线
 
