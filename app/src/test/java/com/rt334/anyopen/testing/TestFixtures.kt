@@ -22,17 +22,19 @@ fun rule(
     category: MatchCategory,
     pattern: String,
     sourceAction: String = "ANY",
-    isPreset: Boolean = false
+    isPreset: Boolean = false,
+    name: String = "rule-$id",
+    targets: List<RuleTargetAppEntity> = emptyList()
 ) = RuleWithTargets(
     rule = OpenRuleEntity(
         id = id,
-        name = "rule-$id",
+        name = name,
         matchCategory = category.name,
         matchPattern = pattern,
         sourceAction = sourceAction,
         isPreset = isPreset
     ),
-    targets = emptyList()
+    targets = targets
 )
 
 fun incoming(

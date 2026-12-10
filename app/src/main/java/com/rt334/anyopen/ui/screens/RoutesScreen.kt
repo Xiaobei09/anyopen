@@ -27,13 +27,17 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +62,7 @@ import com.rt334.anyopen.data.model.RuleWithTargets
 import com.rt334.anyopen.engine.InstalledAppInfo
 import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.SystemEntryAlias
+import com.rt334.anyopen.ui.RuleQueryFilter
 import com.rt334.anyopen.ui.components.AppIconView
 import com.rt334.anyopen.ui.components.MonoBadge
 import com.rt334.anyopen.ui.components.RuleIconBadge
@@ -85,13 +90,14 @@ fun RoutesScreen(
     modifier: Modifier = Modifier
 ) {
     var selectedFilter by remember { mutableStateOf(RouteFilter.ALL) }
+    var searchQuery by remember { mutableStateOf("") }
 
     val appLabelMap = remember(installedApps) {
         installedApps.associate { it.packageName to it.label }
     }
 
-    val filteredRules = remember(rules, selectedFilter) {
-        when (selectedFilter) {
+    val filteredRules = remember(rules, selectedFilter, searchQuery, appLabelMap) {
+        val byCategory = when (selectedFilter) {
             RouteFilter.ALL -> rules
             RouteFilter.CONFIGURED -> rules.filter { it.targets.isNotEmpty() }
             RouteFilter.EXTENSION -> rules.filter { it.rule.categoryEnum() == MatchCategory.EXTENSION }
@@ -99,6 +105,7 @@ fun RoutesScreen(
             RouteFilter.LINK -> rules.filter { it.rule.categoryEnum() == MatchCategory.URL_SCHEME }
             RouteFilter.SHARE -> rules.filter { it.rule.categoryEnum() == MatchCategory.SHARE_ACTION }
         }
+        RuleQueryFilter.filter(byCategory, searchQuery, appLabelMap)
     }
 
     val enabledAliasCount = aliasStates.values.count { it }
@@ -259,6 +266,33 @@ fun RoutesScreen(
             }
         }
 
+        // Search Field
+        item(key = "search_field") {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("route_search_field"),
+                placeholder = { Text("搜索规则、匹配内容或应用") },
+                leadingIcon = {
+                    Icon(imageVector = Icons.Filled.Search, contentDescription = null)
+                },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(
+                            onClick = { searchQuery = "" },
+                            modifier = Modifier.testTag("route_search_clear")
+                        ) {
+                            Icon(imageVector = Icons.Filled.Close, contentDescription = "清空搜索")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp)
+            )
+        }
+
         if (filteredRules.isEmpty()) {
             item(key = "empty_routes") {
                 Surface(
@@ -274,13 +308,21 @@ fun RoutesScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "当前筛选下暂无打开方式规则",
+                            text = if (searchQuery.isBlank()) {
+                                "当前筛选下暂无打开方式规则"
+                            } else {
+                                "没有匹配「${searchQuery.trim()}」的规则"
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "你可以切换到「全部」为预设分类绑定应用，或新建专属规则。",
+                            text = if (searchQuery.isBlank()) {
+                                "你可以切换到「全部」为预设分类绑定应用，或新建专属规则。"
+                            } else {
+                                "换个关键词，或清空搜索查看全部规则。"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
