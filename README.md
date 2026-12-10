@@ -42,18 +42,21 @@ app/src/main/java/com/rt334/anyopen/
 │   ├── ForwardPermissions.kt    # 按转发动作收敛 URI 读写权限
 │   ├── InstalledAppScanner.kt   # 应用、图标、导出 Activity 扫描（带缓存）
 │   ├── IntentEngine.kt          # Intent 解析、规则打分、分级转发
-│   └── SystemAliasManager.kt    # 4 个系统入口 alias 开关
+│   ├── SystemAliasManager.kt    # 4 个系统入口 alias 开关
+│   └── TestIntentSamples.kt     # 规则自测台的 URI/MIME 样例构造
 └── ui/
     ├── components/              # 应用选择器、规则编辑器等共享组件
     ├── screens/                 # 打开方式 / 应用库 / 规则详情 / 系统设置
     ├── theme/                   # Material 3 主题、字体、配色
     └── viewmodel/               # 状态、扫描节流与业务操作
 app/src/test/java/com/rt334/anyopen/
+├── RuleSampleFileProviderTest.kt             # 规则样例 content:// provider 验证
 ├── data/repository/AnyOpenRepositoryTest.kt  # 预设种子 / 展示排序 / 并发回归测试
 ├── engine/AutoLaunchPolicyTest.kt            # 自动直达重建回归测试
 ├── engine/ForwardPermissionsTest.kt          # URI 权限范围回归测试
 ├── engine/IntentEngineTest.kt                # 规则匹配 / Intent 解析的 Robolectric 测试
 ├── engine/SystemAliasManagerTest.kt          # 系统 alias 契约与开关测试
+├── engine/TestIntentSamplesTest.kt           # 自测台 URL/协议/MIME 样例测试
 ├── testing/TestFixtures.kt                   # 共享测试夹具
 └── ui/viewmodel/AnyOpenViewModelTest.kt      # 应用扫描缓存与失败重试测试
 ```

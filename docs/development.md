@@ -52,6 +52,8 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 13 | VIEW/SEND 也授予写 URI 权限，权限过宽 | 1be7351 | ed75339 | `ForwardPermissionsTest`（仅 EDIT 授予写权限） |
 | 14 | 多文件转发在 FORCE_SEND 或降级为 SEND 时只保留第一个附件 | 1be7351 | bb33e51 | `IntentEngineTest.force send keeps every attachment of a multi share`、`send with several uris upgrades to send multiple` |
 | 15 | 分享文件且无正文时把 `content://` URI 当作 `EXTRA_TEXT` 发送 | 1be7351 | bb33e51 | `IntentEngineTest.send without text does not put the uri into extra text` |
+| 16 | 规则自测台的扩展名/MIME 样例使用 `file://` 假路径，Android 7+ 转发时抛 `FileUriExposedException` | 1be7351 | bc5b8f3 | `RuleSampleFileProviderTest`；手工：扩展名/MIME 规则点「测试弹窗」应弹出选择器且目标应用能读到缓存样例 |
+| 17 | 自定义协议输入与规则样例被强制拼成 `https://`，`magnet`/`tel` 规则永远测不中 | 1be7351 | bc5b8f3 | `TestIntentSamplesTest`（4 例：输入归一化、协议样例、MIME 扩展名） |
 
 ## 加固与优化记录
 
@@ -72,5 +74,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：32 个（IntentEngine 11、Repository 6、SystemAlias 3、ViewModel 2、AutoLaunchPolicy 6、ForwardPermissions 4）
+- 单元测试：37 个（IntentEngine 11、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 6、SystemAlias 3、ViewModel 2、AutoLaunchPolicy 6、ForwardPermissions 4）
 - Lint：0 errors / 21 warnings（依赖升级与包可见性提示）
