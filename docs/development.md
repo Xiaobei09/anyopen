@@ -92,6 +92,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 历史清空二次确认 | f72f285 | 「清空」改为先弹确认；提示显示将删除的总条数，搜索中额外显示当前命中数，确认后重置搜索词并清空全部历史；`HistoryClearPromptTest` 覆盖无搜索、部分命中、全部命中、单条与脏输入 |
 | 分享/扩展名模式校验 | 6af8fd2 | 系统分享规则与 MIME 规则共用 token 校验；扩展名规则按最后一个 `.` 后的片段匹配，复合后缀（`tar.gz`）、含标点或超过 10 位的 token 会内联提示；`RulePatternValidationTest` 增至 10 例 |
 | 规则停用筛选 | f4c7440 | 规则列表新增「只看已停用」开关，与分类筛选和关键词搜索叠加；停用规则仍默认可见，空态给出停用引导；`RuleVisibilityFilterTest` 覆盖开/关、顺序保持、无停用规则与空输入 |
+| 导入结果分类提示 | ac69a46 | 备份解码新增无效条目计数；导入 Toast 区分新增、重复与无效数量，全部条目损坏时明确提示；`RuleBackupTest` 增至 6 例，`BackupImportSummaryTest` 覆盖无跳过、仅重复、仅无效、混合与零导入 |
 | 预设规则恢复 | 4003bf8 | 「接管与测试」可补回被删除的内置预设规则；按名称匹配，保留现有规则、目标应用与停用状态，仅规范化预设展示顺序；`AnyOpenRepositoryTest` 覆盖部分删除、目标/停用保留、重复恢复幂等与自定义规则不受影响 |
 
 ## 测试基线
@@ -100,5 +101,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：128 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 25、RuleBackup 3、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 5、RulePatternValidation 10、HistoryClearPrompt 5、RuleVisibilityFilter 5）
+- 单元测试：136 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 25、RuleBackup 6、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 5、RulePatternValidation 10、HistoryClearPrompt 5、RuleVisibilityFilter 5、BackupImportSummary 5）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
