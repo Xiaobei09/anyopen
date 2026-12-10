@@ -89,6 +89,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 匹配模式解析统一 | 36ce7a6 | 匹配引擎、重复检测与规则测试台共用 `MatchPatternTokens`（小写、按分隔符拆分、去空项与扩展名前导点），避免三处逻辑漂移；`MatchPatternTokensTest` 覆盖拆分/归一/URL/空输入，重复检测补充 `.md` 与 `md` 等价用例 |
 | 历史记录按日期分组 | 55aacb7 | 历史列表按「今天 / 昨天 / 更早」分段展示（Calendar 实现，兼容 minSdk 24）；`HistoryDateGroupingTest` 覆盖跨日归类、同日合并、零点边界与跨年 |
 | MIME 规则校验 | 024c4c8 | MIME 分类下缺少 `type/subtype` 的 token（如裸写 `image`）在编辑器中内联提示，避免保存后静默失效；`RulePatternValidationTest` 覆盖合法通配、混合列表、大小写归一、空输入与裸类型 |
+| 历史清空二次确认 | f72f285 | 「清空」改为先弹确认；提示显示将删除的总条数，搜索中额外显示当前命中数，确认后重置搜索词并清空全部历史；`HistoryClearPromptTest` 覆盖无搜索、部分命中、全部命中、单条与脏输入 |
 | 预设规则恢复 | 4003bf8 | 「接管与测试」可补回被删除的内置预设规则；按名称匹配，保留现有规则、目标应用与停用状态，仅规范化预设展示顺序；`AnyOpenRepositoryTest` 覆盖部分删除、目标/停用保留、重复恢复幂等与自定义规则不受影响 |
 
 ## 测试基线
@@ -97,5 +98,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：113 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 25、RuleBackup 3、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 5、RulePatternValidation 5）
+- 单元测试：118 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 25、RuleBackup 3、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 5、RulePatternValidation 5、HistoryClearPrompt 5）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
