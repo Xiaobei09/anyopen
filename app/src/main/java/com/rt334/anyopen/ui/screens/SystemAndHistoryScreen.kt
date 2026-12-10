@@ -75,6 +75,7 @@ fun SystemAndHistoryScreen(
     aliasStates: Map<SystemEntryAlias, Boolean>,
     history: List<OpenHistoryEntity>,
     appScanner: InstalledAppScanner,
+    existingRuleNames: Set<String>,
     onToggleAlias: (SystemEntryAlias, Boolean) -> Unit,
     onPickFileToTest: () -> Unit,
     onTestUrl: (String) -> Unit,
@@ -84,6 +85,7 @@ fun SystemAndHistoryScreen(
     onClearHistory: () -> Unit,
     onDeleteHistoryEntry: (OpenHistoryEntity) -> Unit,
     onCreateRuleFromHistory: (OpenHistoryEntity) -> Unit,
+    onOpenRuleByName: (String) -> Unit,
     onExportRules: () -> Unit,
     onImportRules: () -> Unit,
     onRestorePresets: () -> Unit,
@@ -666,24 +668,42 @@ fun SystemAndHistoryScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     val draft = HistoryRuleDraftBuilder.from(entry)
-                    if (draft != null) {
+                    val matchedRuleExists = entry.matchedRuleName in existingRuleNames
+                    if (draft != null || matchedRuleExists) {
                         Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedButton(
-                            onClick = {
-                                historyDetail = null
-                                onCreateRuleFromHistory(entry)
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("history_create_rule")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Add,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("以此记录新建规则")
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (matchedRuleExists) {
+                                OutlinedButton(
+                                    onClick = {
+                                        historyDetail = null
+                                        onOpenRuleByName(entry.matchedRuleName)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("history_open_rule")
+                                ) {
+                                    Text("查看命中规则")
+                                }
+                            }
+                            if (draft != null) {
+                                OutlinedButton(
+                                    onClick = {
+                                        historyDetail = null
+                                        onCreateRuleFromHistory(entry)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("history_create_rule")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Add,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("以此记录新建规则")
+                                }
+                            }
                         }
                     }
                 }

@@ -144,6 +144,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
     val scanFailed by viewModel.scanError.collectAsStateWithLifecycle()
     val history by viewModel.openHistory.collectAsStateWithLifecycle()
     val aliasStates by viewModel.aliasStates.collectAsStateWithLifecycle()
+    val existingRuleNames = remember(rules) { rules.map { it.rule.name }.toSet() }
 
     var showCreateRuleSheet by remember { mutableStateOf(false) }
     var preselectedAppForNewRule by remember { mutableStateOf<InstalledAppInfo?>(null) }
@@ -493,6 +494,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                 aliasStates = aliasStates,
                                 history = history,
                                 appScanner = viewModel.appScanner,
+                                existingRuleNames = existingRuleNames,
                                 onToggleAlias = { alias, enabled ->
                                     viewModel.toggleSystemAlias(alias, enabled)
                                 },
@@ -511,6 +513,11 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                     preselectedAppForNewRule = null
                                     preselectedHistoryForNewRule = entry
                                     showCreateRuleSheet = true
+                                },
+                                onOpenRuleByName = { name ->
+                                    rules.firstOrNull { it.rule.name == name }?.let {
+                                        navController.navigate("rule_detail/${it.rule.id}")
+                                    }
                                 },
                                 onExportRules = {
                                     val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US)
@@ -555,6 +562,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                 ruleWithTargets = detailRule,
                                 allRules = rules,
                                 installedApps = installedApps,
+                                history = history,
                                 appScanner = viewModel.appScanner,
                                 onBack = { navController.popBackStack() },
                                 onUpdateRule = { viewModel.updateRule(it) },

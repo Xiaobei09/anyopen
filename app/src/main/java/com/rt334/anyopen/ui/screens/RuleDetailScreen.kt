@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rt334.anyopen.data.model.ForwardActionMode
+import com.rt334.anyopen.data.model.OpenHistoryEntity
 import com.rt334.anyopen.data.model.OpenRuleEntity
 import com.rt334.anyopen.data.model.RuleTargetAppEntity
 import com.rt334.anyopen.data.model.RuleWithTargets
@@ -73,8 +74,12 @@ import com.rt334.anyopen.ui.components.AppPickerBottomSheet
 import com.rt334.anyopen.ui.components.MonoBadge
 import com.rt334.anyopen.ui.components.RuleEditorSheet
 import com.rt334.anyopen.ui.components.RuleIconBadge
+import com.rt334.anyopen.ui.RuleHistoryHits
 import com.rt334.anyopen.ui.TargetRemovalPrompt
 import com.rt334.anyopen.ui.theme.MonoTagStyle
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -84,6 +89,7 @@ fun RuleDetailScreen(
     ruleWithTargets: RuleWithTargets?,
     allRules: List<RuleWithTargets>,
     installedApps: List<InstalledAppInfo>,
+    history: List<OpenHistoryEntity>,
     appScanner: InstalledAppScanner,
     onBack: () -> Unit,
     onUpdateRule: (OpenRuleEntity) -> Unit,
@@ -107,6 +113,10 @@ fun RuleDetailScreen(
     val appLabelMap = remember(installedApps) {
         installedApps.associate { it.packageName to it.label }
     }
+    val recentHits = remember(history, ruleWithTargets?.rule?.name) {
+        ruleWithTargets?.let { RuleHistoryHits.recentFor(it.rule.name, history) }.orEmpty()
+    }
+    val historyTimeFormatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
 
     if (ruleWithTargets == null) {
         Scaffold(
@@ -553,6 +563,67 @@ fun RuleDetailScreen(
                                     tint = MaterialTheme.colorScheme.error
                                 )
                             }
+                        }
+                    }
+                }
+            }
+            if (recentHits.isNotEmpty()) {
+                item(key = "recent_hits_header") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "最近命中 (${recentHits.size})",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "该规则最近成功打开的记录",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                items(recentHits, key = { "recent_hit_${it.id}" }) { hit ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("rule_recent_hit_${hit.id}")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = hit.displayName,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "已交由 ${hit.targetAppName} 打开",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = historyTimeFormatter.format(Date(hit.timestamp)),
+                                style = MonoTagStyle,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
