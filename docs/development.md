@@ -96,6 +96,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 目标移除确认 | 431f96b | 移除目标应用前弹确认；文案区分首选目标与单独 MIME/转发覆盖，明确规则与其他目标不受影响；`TargetRemovalPromptTest` 覆盖普通、自定义、首选、组合与空标签回退 |
 | 历史分组打磨 | 0fcde32 | 分组标题显示条数（如「今天 (3)」）；界面每分钟刷新时钟，跨午夜后自动重算今天/昨天；`HistoryDateGroupingTest` 增至 7 例 |
 | 预设规则恢复 | 4003bf8 | 「接管与测试」可补回被删除的内置预设规则；按名称匹配，保留现有规则、目标应用与停用状态，仅规范化预设展示顺序；`AnyOpenRepositoryTest` 覆盖部分删除、目标/停用保留、重复恢复幂等与自定义规则不受影响 |
+| 规则列表标记无效模式 | b433c30 | MIME、系统分享与扩展名规则若包含永远无法命中的 token，列表卡片直接显示「匹配模式可能无效」；`RulePatternValidation.isPatternUnmatchable` 统一分类判据，`RulePatternValidationTest` 增至 13 例 |
 
 ## 测试基线
 
@@ -103,5 +104,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：144 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 25、RuleBackup 6、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 7、RulePatternValidation 10、HistoryClearPrompt 5、RuleVisibilityFilter 5、BackupImportSummary 5、TargetRemovalPrompt 6）
+- 单元测试：147 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 25、RuleBackup 6、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 7、RulePatternValidation 13、HistoryClearPrompt 5、RuleVisibilityFilter 5、BackupImportSummary 5、TargetRemovalPrompt 6）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
