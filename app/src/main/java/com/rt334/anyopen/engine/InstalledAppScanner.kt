@@ -198,6 +198,7 @@ open class InstalledAppScanner(private val context: Context) {
             }
         }
 
+        val activityLabelOrder = AppLabelOrder.comparator()
         packageMap.values
             .map { acc ->
                 InstalledAppInfo(
@@ -207,10 +208,10 @@ open class InstalledAppScanner(private val context: Context) {
                     launcherActivity = acc.launcherActivity,
                     exportedActivities = acc.activities.values
                         .map { ExportedActivityEntry(it.className, it.label, it.actions.toSet()) }
-                        .sortedBy { it.label.lowercase() }
+                        .sortedWith(compareBy(activityLabelOrder) { it.label })
                 )
             }
-            .sortedWith(compareBy<InstalledAppInfo> { it.isSystemApp }.thenBy { it.label.lowercase() })
+            .let { AppLabelOrder.sortApps(it) }
     }
 
     /**
