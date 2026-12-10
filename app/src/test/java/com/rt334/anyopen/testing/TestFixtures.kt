@@ -2,11 +2,13 @@ package com.rt334.anyopen.testing
 
 import android.content.Intent
 import android.net.Uri
+import com.rt334.anyopen.data.local.PresetSeedStore
 import com.rt334.anyopen.data.model.MatchCategory
 import com.rt334.anyopen.data.model.OpenRuleEntity
 import com.rt334.anyopen.data.model.RuleTargetAppEntity
 import com.rt334.anyopen.data.model.RuleWithTargets
 import com.rt334.anyopen.engine.IncomingIntentInfo
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Shared fixtures for the JVM/Robolectric regression tests.
@@ -56,6 +58,18 @@ fun incoming(
     scheme = scheme,
     host = host
 )
+
+/** Thread-safe in-memory [PresetSeedStore] for repository tests. */
+class FakePresetSeedStore(initialSeeded: Boolean = false) : PresetSeedStore {
+
+    private val seeded = AtomicBoolean(initialSeeded)
+
+    override fun hasSeededPresets(): Boolean = seeded.get()
+
+    override fun markPresetsSeeded() {
+        seeded.set(true)
+    }
+}
 
 fun testTarget(
     id: Long,

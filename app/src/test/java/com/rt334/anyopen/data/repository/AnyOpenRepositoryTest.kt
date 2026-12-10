@@ -9,6 +9,7 @@ import com.rt334.anyopen.data.model.MatchCategory
 import com.rt334.anyopen.data.model.OpenRuleEntity
 import com.rt334.anyopen.data.model.RuleTargetAppEntity
 import com.rt334.anyopen.data.model.RuleWithTargets
+import com.rt334.anyopen.testing.FakePresetSeedStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -27,6 +28,7 @@ import org.robolectric.annotation.Config
 class AnyOpenRepositoryTest {
 
     private lateinit var db: AnyOpenDatabase
+    private lateinit var presetSeedStore: FakePresetSeedStore
     private lateinit var repository: AnyOpenRepository
 
     @Before
@@ -35,7 +37,8 @@ class AnyOpenRepositoryTest {
         db = Room.inMemoryDatabaseBuilder(context, AnyOpenDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        repository = AnyOpenRepository(db.anyOpenDao())
+        presetSeedStore = FakePresetSeedStore()
+        repository = AnyOpenRepository(db.anyOpenDao(), presetSeedStore)
     }
 
     @After
@@ -65,6 +68,20 @@ class AnyOpenRepositoryTest {
             ),
             rules.map { it.rule.name }
         )
+    }
+
+    @Test
+    fun `deleting every rule does not resurrect presets`() = runTest {
+        repository.ensureDefaultPresetsSeeded()
+        repository.getAllRulesOnce().forEach { repository.deleteRule(it.rule.id) }
+        assertTrue(repository.getAllRulesOnce().isEmpty())
+
+        // A new repository instance models the next app launch; it shares the
+        // persisted seed marker with the first one.
+        val restarted = AnyOpenRepository(db.anyOpenDao(), presetSeedStore)
+        restarted.ensureDefaultPresetsSeeded()
+
+        assertTrue(restarted.getAllRulesOnce().isEmpty())
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.rt334.anyopen.data.repository
 
 import com.rt334.anyopen.data.local.AnyOpenDao
+import com.rt334.anyopen.data.local.PresetSeedStore
 import com.rt334.anyopen.data.model.ForwardActionMode
 import com.rt334.anyopen.data.model.MatchCategory
 import com.rt334.anyopen.data.model.OpenHistoryEntity
@@ -10,7 +11,10 @@ import com.rt334.anyopen.data.model.RuleWithTargets
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-class AnyOpenRepository(private val dao: AnyOpenDao) {
+class AnyOpenRepository(
+    private val dao: AnyOpenDao,
+    private val presetSeedStore: PresetSeedStore
+) {
 
     val rulesWithTargets: Flow<List<RuleWithTargets>> = dao.observeRulesWithTargets()
         .map { it.sortedForDisplay() }
@@ -23,6 +27,7 @@ class AnyOpenRepository(private val dao: AnyOpenDao) {
         dao.getAllRulesWithTargetsOnce().sortedForDisplay()
 
     suspend fun ensureDefaultPresetsSeeded() {
+        if (presetSeedStore.hasSeededPresets()) return
         val now = System.currentTimeMillis()
         val presets = listOf(
             OpenRuleEntity(
@@ -126,6 +131,7 @@ class AnyOpenRepository(private val dao: AnyOpenDao) {
             )
         )
         dao.insertPresetsIfEmpty(presets)
+        presetSeedStore.markPresetsSeeded()
     }
 
     suspend fun createRule(rule: OpenRuleEntity): Long = dao.insertRule(rule)

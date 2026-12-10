@@ -8,6 +8,7 @@ import com.rt334.anyopen.data.repository.AnyOpenRepository
 import com.rt334.anyopen.engine.InstalledAppInfo
 import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.SystemAliasManager
+import com.rt334.anyopen.testing.FakePresetSeedStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -39,7 +40,7 @@ class AnyOpenViewModelTest {
         db = Room.inMemoryDatabaseBuilder(context, AnyOpenDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        repository = AnyOpenRepository(db.anyOpenDao())
+        repository = AnyOpenRepository(db.anyOpenDao(), FakePresetSeedStore())
         aliasManager = SystemAliasManager(context)
     }
 

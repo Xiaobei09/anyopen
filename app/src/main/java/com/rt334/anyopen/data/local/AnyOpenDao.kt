@@ -36,8 +36,10 @@ interface AnyOpenDao {
 
     /**
      * Seeds presets only when the table is empty. The count check and the insert run
-     * inside one transaction so the Application and OpenRouterActivity can call this
-     * concurrently without inserting duplicate presets.
+     * inside one transaction so concurrent first launches insert a single set.
+     *
+     * An empty table does not prove this is a fresh install: the user may have
+     * deleted every rule. Callers must check [PresetSeedStore] before invoking this.
      */
     @Transaction
     suspend fun insertPresetsIfEmpty(presets: List<OpenRuleEntity>): Boolean {

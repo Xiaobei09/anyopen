@@ -2,6 +2,7 @@ package com.rt334.anyopen
 
 import android.app.Application
 import com.rt334.anyopen.data.local.AnyOpenDatabase
+import com.rt334.anyopen.data.local.SharedPreferencesPresetSeedStore
 import com.rt334.anyopen.data.repository.AnyOpenRepository
 import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.SystemAliasManager
@@ -30,7 +31,10 @@ class AnyOpenApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         database = AnyOpenDatabase.getInstance(this)
-        repository = AnyOpenRepository(database.anyOpenDao())
+        repository = AnyOpenRepository(
+            database.anyOpenDao(),
+            SharedPreferencesPresetSeedStore(this)
+        )
         appScanner = InstalledAppScanner(this)
         aliasManager = SystemAliasManager(this)
 
