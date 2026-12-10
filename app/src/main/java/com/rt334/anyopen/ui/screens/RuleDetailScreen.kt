@@ -105,11 +105,11 @@ fun RuleDetailScreen(
 ) {
     BackHandler(onBack = onBack)
 
-    var showAppPicker by remember { mutableStateOf(false) }
+    var showAppPicker by rememberSaveable { mutableStateOf(false) }
     var showRuleEditor by rememberSaveable { mutableStateOf(false) }
-    var showDeleteConfirm by remember { mutableStateOf(false) }
-    var pendingTargetRemoval by remember { mutableStateOf<RuleTargetAppEntity?>(null) }
-    var editingTarget by remember { mutableStateOf<RuleTargetAppEntity?>(null) }
+    var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
+    var pendingTargetRemovalId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editingTargetId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     val appLabelMap = remember(installedApps) {
         installedApps.associate { it.packageName to it.label }
@@ -151,6 +151,12 @@ fun RuleDetailScreen(
     val rule = ruleWithTargets.rule
     val targets = ruleWithTargets.sortedTargets
     val reorderableTargetIds = targets.filterNot { it.isDefault }.map { it.id }
+    val pendingTargetRemoval = remember(targets, pendingTargetRemovalId) {
+        pendingTargetRemovalId?.let { id -> targets.firstOrNull { it.id == id } }
+    }
+    val editingTarget = remember(targets, editingTargetId) {
+        editingTargetId?.let { id -> targets.firstOrNull { it.id == id } }
+    }
 
     // Target packages normally come from the shared installed-app scan; resolve any
     // leftovers off the main thread so composition never performs a PackageManager IPC.
@@ -552,14 +558,14 @@ fun RuleDetailScreen(
                                     tint = if (target.isDefault) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            IconButton(onClick = { editingTarget = target }) {
+                            IconButton(onClick = { editingTargetId = target.id }) {
                                 Icon(
                                     imageVector = Icons.Filled.Tune,
                                     contentDescription = "单独配置转发参数",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            IconButton(onClick = { pendingTargetRemoval = target }) {
+                            IconButton(onClick = { pendingTargetRemovalId = target.id }) {
                                 Icon(
                                     imageVector = Icons.Filled.Delete,
                                     contentDescription = "移除 $label",
@@ -701,13 +707,13 @@ fun RuleDetailScreen(
             ?: fallbackAppLabels[target.packageName]
             ?: target.packageName
         AlertDialog(
-            onDismissRequest = { pendingTargetRemoval = null },
+            onDismissRequest = { pendingTargetRemovalId = null },
             title = { Text("移除目标应用？") },
             text = { Text(TargetRemovalPrompt.message(label, target)) },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        pendingTargetRemoval = null
+                        pendingTargetRemovalId = null
                         onRemoveTarget(target.id)
                     },
                     modifier = Modifier.testTag("confirm_remove_target")
@@ -717,7 +723,7 @@ fun RuleDetailScreen(
             },
             dismissButton = {
                 TextButton(
-                    onClick = { pendingTargetRemoval = null },
+                    onClick = { pendingTargetRemovalId = null },
                     modifier = Modifier.testTag("cancel_remove_target")
                 ) {
                     Text("取消")
@@ -732,10 +738,10 @@ fun RuleDetailScreen(
             appLabel = appLabelMap[target.packageName]
                 ?: fallbackAppLabels[target.packageName]
                 ?: target.packageName,
-            onDismiss = { editingTarget = null },
+            onDismiss = { editingTargetId = null },
             onSave = { mime, mode ->
                 onUpdateTargetOverride(target, mime, mode)
-                editingTarget = null
+                editingTargetId = null
             }
         )
     }
@@ -750,13 +756,13 @@ private fun TargetOverrideSheet(
     onSave: (overrideMime: String, forwardMode: String) -> Unit
 ) {
     val storedMime = target.customOverrideMime
-    var keepOriginalMime by remember {
+    var keepOriginalMime by rememberSaveable(target.id) {
         mutableStateOf(storedMime == RuleTargetAppEntity.MIME_KEEP_ORIGINAL)
     }
-    var mime by remember {
+    var mime by rememberSaveable(target.id) {
         mutableStateOf(if (storedMime == RuleTargetAppEntity.MIME_KEEP_ORIGINAL) "" else storedMime)
     }
-    var mode by remember { mutableStateOf(target.customForwardMode) }
+    var mode by rememberSaveable(target.id) { mutableStateOf(target.customForwardMode) }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(

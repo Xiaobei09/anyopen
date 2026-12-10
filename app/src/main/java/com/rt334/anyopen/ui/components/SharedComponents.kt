@@ -243,12 +243,12 @@ fun AppPickerBottomSheet(
     onSelectApp: (packageName: String, activityName: String) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var query by remember { mutableStateOf("") }
-    var showSystemApps by remember { mutableStateOf(true) }
-    var expandedPkg by remember { mutableStateOf<String?>(null) }
-    var showManualInput by remember { mutableStateOf(false) }
-    var manualPackage by remember { mutableStateOf("") }
-    var manualActivity by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
+    var showSystemApps by rememberSaveable { mutableStateOf(true) }
+    var expandedPkg by rememberSaveable { mutableStateOf<String?>(null) }
+    var showManualInput by rememberSaveable { mutableStateOf(false) }
+    var manualPackage by rememberSaveable { mutableStateOf("") }
+    var manualActivity by rememberSaveable { mutableStateOf("") }
 
     val filteredApps = remember(installedApps, query, showSystemApps) {
         val q = query.trim().lowercase()
