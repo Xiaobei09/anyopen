@@ -61,6 +61,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 包名清理 | 8e8459e | `com.aistudio.anyopen.kxrmtq` → `com.rt334.anyopen` |
 | R8 代码/资源收缩 | c36a61c | 枚举名 keep 规则见 `app/proguard-rules.pro`；Release APK 约 1.7MB |
 | Gradle wrapper 升级 | d26dd98 | 9.3.1 → 9.9.3，消除 CI 的过时注解 |
+| 命名空间迁移 | d07315a | 源码与测试包由 `com.example` 迁移为 `com.rt334.anyopen`（applicationId 不变） |
 | GitHub Actions CI | cd6c45e..9f62d3f | 单测、lint、Debug 构建 |
 
 ## 测试基线
