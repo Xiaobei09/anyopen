@@ -304,6 +304,8 @@ object IntentEngine {
     ): DispatchResult {
         val effectiveMime = overrideMime.trim().ifBlank { incoming.mimeType.ifBlank { "*/*" } }
         val pm = context.packageManager
+        val targetUris = incoming.allTargetUris()
+        val hasMultipleUris = targetUris.size > 1
 
         // Direct launch only mode
         if (forwardMode == ForwardActionMode.LAUNCH_ONLY) {
@@ -323,9 +325,16 @@ object IntentEngine {
 
         val targetAction = when (forwardMode) {
             ForwardActionMode.FORCE_VIEW -> Intent.ACTION_VIEW
-            ForwardActionMode.FORCE_SEND -> Intent.ACTION_SEND
+            ForwardActionMode.FORCE_SEND ->
+                if (hasMultipleUris) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND
             ForwardActionMode.FORCE_EDIT -> Intent.ACTION_EDIT
-            else -> incoming.action
+            else -> if (incoming.action == Intent.ACTION_SEND && hasMultipleUris) {
+                // A share sheet may publish several files under ACTION_SEND. Keep them
+                // all by using the multi-share contract instead of sending the first one.
+                Intent.ACTION_SEND_MULTIPLE
+            } else {
+                incoming.action
+            }
         }
 
         // Stage 1: Primary intent with exact requested action & MIME
@@ -350,8 +359,35 @@ object IntentEngine {
             )
         }
 
-        // Try converting VIEW -> SEND (great for chat/notes apps that don't handle VIEW)
-        if (targetAction != Intent.ACTION_SEND) {
+        // With several attachments, try the multi-share contract before any
+        // single-attachment downgrade so no URI is silently dropped.
+        if (hasMultipleUris) {
+            if (targetAction != Intent.ACTION_SEND_MULTIPLE) {
+                fallbackCandidates.add(
+                    buildForwardIntent(
+                        Intent.ACTION_SEND_MULTIPLE, incoming, targetPackage, "", effectiveMime
+                    )
+                )
+                if (effectiveMime != "*/*") {
+                    fallbackCandidates.add(
+                        buildForwardIntent(
+                            Intent.ACTION_SEND_MULTIPLE, incoming, targetPackage, "", "*/*"
+                        )
+                    )
+                }
+            }
+            if (targetAction != Intent.ACTION_SEND) {
+                fallbackCandidates.add(
+                    buildForwardIntent(Intent.ACTION_SEND, incoming, targetPackage, "", effectiveMime)
+                )
+                if (effectiveMime != "*/*") {
+                    fallbackCandidates.add(
+                        buildForwardIntent(Intent.ACTION_SEND, incoming, targetPackage, "", "*/*")
+                    )
+                }
+            }
+        } else if (targetAction != Intent.ACTION_SEND) {
+            // Try converting VIEW -> SEND (great for chat/notes apps that don't handle VIEW)
             fallbackCandidates.add(
                 buildForwardIntent(Intent.ACTION_SEND, incoming, targetPackage, "", effectiveMime)
             )
@@ -380,11 +416,17 @@ object IntentEngine {
         // Stage 3: Final fallback — launch target app's main launcher activity with data/extras attached
         val launcherIntent = pm.getLaunchIntentForPackage(targetPackage)?.apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            incoming.primaryUri?.let { uri ->
-                clipData = ClipData.newRawUri(incoming.displayName, uri)
-                putExtra(Intent.EXTRA_STREAM, uri)
+            if (targetUris.isNotEmpty()) {
+                clipData = buildUriClipData(incoming.displayName, targetUris)
+                if (targetUris.size == 1) {
+                    putExtra(Intent.EXTRA_STREAM, targetUris.first())
+                } else {
+                    putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(targetUris))
+                }
             }
-            incoming.sharedText?.let { putExtra(Intent.EXTRA_TEXT, it) }
+            incoming.sharedText?.takeIf { it.isNotBlank() }?.let {
+                putExtra(Intent.EXTRA_TEXT, it)
+            }
         }
         if (launcherIntent != null && tryStartActivity(context, launcherIntent)) {
             return DispatchResult(
@@ -408,6 +450,7 @@ object IntentEngine {
         targetActivity: String,
         effectiveMime: String
     ): Intent {
+        val uris = incoming.allTargetUris()
         return Intent(action).apply {
             if (targetActivity.isNotBlank()) {
                 component = ComponentName(targetPackage, targetActivity)
@@ -424,27 +467,27 @@ object IntentEngine {
             when (action) {
                 Intent.ACTION_SEND -> {
                     type = effectiveMime
-                    if (incoming.primaryUri != null) {
-                        putExtra(Intent.EXTRA_STREAM, incoming.primaryUri)
-                        clipData = ClipData.newRawUri(incoming.displayName, incoming.primaryUri)
+                    if (uris.isNotEmpty()) {
+                        // ACTION_SEND only takes one stream, but every attachment still
+                        // travels in ClipData so receivers that read the clip do not lose files.
+                        putExtra(Intent.EXTRA_STREAM, uris.first())
+                        clipData = buildUriClipData(incoming.displayName, uris)
                     }
-                    val textPayload = incoming.sharedText ?: incoming.primaryUri?.toString()
-                    if (!textPayload.isNullOrBlank()) {
-                        putExtra(Intent.EXTRA_TEXT, textPayload)
+                    incoming.sharedText?.takeIf { it.isNotBlank() }?.let {
+                        putExtra(Intent.EXTRA_TEXT, it)
                     }
                     incoming.sharedSubject?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
                 }
                 Intent.ACTION_SEND_MULTIPLE -> {
                     type = effectiveMime
-                    val uris = ArrayList<Uri>(
-                        incoming.extraUris.ifEmpty { listOfNotNull(incoming.primaryUri) }
-                    )
                     if (uris.isNotEmpty()) {
-                        putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-                        clipData = ClipData.newRawUri(incoming.displayName, uris.first()).apply {
-                            uris.drop(1).forEach { addItem(ClipData.Item(it)) }
-                        }
+                        putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+                        clipData = buildUriClipData(incoming.displayName, uris)
                     }
+                    incoming.sharedText?.takeIf { it.isNotBlank() }?.let {
+                        putExtra(Intent.EXTRA_TEXT, it)
+                    }
+                    incoming.sharedSubject?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
                 }
                 else -> {
                     val uri = incoming.primaryUri
@@ -461,6 +504,16 @@ object IntentEngine {
                     }
                 }
             }
+        }
+    }
+
+    private fun IncomingIntentInfo.allTargetUris(): List<Uri> =
+        (listOfNotNull(primaryUri) + extraUris).distinct()
+
+    private fun buildUriClipData(label: String, uris: List<Uri>): ClipData? {
+        val first = uris.firstOrNull() ?: return null
+        return ClipData.newRawUri(label, first).apply {
+            uris.drop(1).forEach { addItem(ClipData.Item(it)) }
         }
     }
 

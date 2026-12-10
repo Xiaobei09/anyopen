@@ -1,18 +1,22 @@
 package com.rt334.anyopen.engine
 
+import android.app.Application
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import com.rt334.anyopen.data.model.ForwardActionMode
 import com.rt334.anyopen.data.model.MatchCategory
 import com.rt334.anyopen.testing.incoming
 import com.rt334.anyopen.testing.rule
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -151,5 +155,91 @@ class IntentEngineTest {
 
         assertEquals("来自 ClipData 的内容", info.sharedText)
         assertEquals("来自 ClipData 的内容", info.displayName)
+    }
+
+    @Test
+    fun `force send keeps every attachment of a multi share`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val first = Uri.parse("content://docs/a.png")
+        val second = Uri.parse("content://docs/b.png")
+        val third = Uri.parse("content://docs/c.png")
+        val shared = incoming(
+            action = Intent.ACTION_SEND_MULTIPLE,
+            uri = first,
+            extension = "png",
+            mimeType = "image/png",
+            displayName = "a.png",
+            sharedText = "周末照片",
+            sharedSubject = "旅行",
+            extraUris = listOf(first, second, third)
+        )
+
+        val result = IntentEngine.dispatchToApp(
+            context = context,
+            incoming = shared,
+            targetPackage = "com.rt334.anyopen.receiver",
+            forwardMode = ForwardActionMode.FORCE_SEND
+        )
+
+        assertTrue(result.success)
+        val started = requireNotNull(shadowOf(context).nextStartedActivity)
+        assertEquals(Intent.ACTION_SEND_MULTIPLE, started.action)
+        assertEquals(listOf(first, second, third), started.streamUris())
+        assertEquals(listOf(first, second, third), started.clipUris())
+        assertEquals("周末照片", started.getStringExtra(Intent.EXTRA_TEXT))
+        assertEquals("旅行", started.getStringExtra(Intent.EXTRA_SUBJECT))
+    }
+
+    @Test
+    fun `send with several uris upgrades to send multiple`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val first = Uri.parse("content://docs/a.png")
+        val second = Uri.parse("content://docs/b.png")
+        val shared = incoming(
+            action = Intent.ACTION_SEND,
+            uri = first,
+            extension = "png",
+            mimeType = "image/png",
+            displayName = "a.png",
+            extraUris = listOf(first, second)
+        )
+
+        val result = IntentEngine.dispatchToApp(context, shared, "com.rt334.anyopen.receiver")
+
+        assertTrue(result.success)
+        val started = requireNotNull(shadowOf(context).nextStartedActivity)
+        assertEquals(Intent.ACTION_SEND_MULTIPLE, started.action)
+        assertEquals(listOf(first, second), started.streamUris())
+        assertEquals(listOf(first, second), started.clipUris())
+    }
+
+    @Test
+    fun `send without text does not put the uri into extra text`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val photo = Uri.parse("content://docs/photo.png")
+        val shared = incoming(
+            action = Intent.ACTION_SEND,
+            uri = photo,
+            extension = "png",
+            mimeType = "image/png",
+            displayName = "photo.png"
+        )
+
+        val result = IntentEngine.dispatchToApp(context, shared, "com.rt334.anyopen.receiver")
+
+        assertTrue(result.success)
+        val started = requireNotNull(shadowOf(context).nextStartedActivity)
+        assertEquals(Intent.ACTION_SEND, started.action)
+        assertNull(started.getStringExtra(Intent.EXTRA_TEXT))
+        assertEquals(photo, started.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
+        assertEquals(listOf(photo), started.clipUris())
+    }
+
+    private fun Intent.streamUris(): List<Uri> =
+        getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+
+    private fun Intent.clipUris(): List<Uri> {
+        val clip = clipData ?: return emptyList()
+        return (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
     }
 }
