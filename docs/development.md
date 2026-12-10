@@ -80,6 +80,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 目标顺序调整 | 20177a2 | 规则详情支持上移/下移非首选目标；默认目标固定置顶，新增目标追加到末尾，`AnyOpenRepositoryTest` 覆盖重排、边界与追加 |
 | 规则备份与迁移 | 14277d0 | 「接管与测试」支持导出全部规则为 JSON 并导入追加；导入始终生成自定义规则、保留目标顺序与首选标记，`RuleBackupCodec` 容错未知枚举与坏条目，`RuleBackupTest`、`AnyOpenRepositoryTest` 覆盖往返与重复导入 |
 | 规则启用/停用 | fdc16b9 | 数据库版本升至 v2，迁移仅为 `open_rules` 增加 `enabled INTEGER NOT NULL DEFAULT 1`；停用规则不参与匹配，列表显示「已停用」，备份导入导出保留开关状态，`AnyOpenDatabaseMigrationTest` 验证 v1→v2 与重开后的停用状态 |
+| 规则导入去重 | 307def8 | 导入前用完整内容指纹（含目标顺序、默认标记、转发方式、启用状态）比对现有规则，完全相同则跳过；Toast 反馈导入/跳过数量，同一备份重复导入幂等，`AnyOpenRepositoryTest` 覆盖同备份、同现有规则与内容差异场景 |
 
 ## 测试基线
 
@@ -87,5 +88,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：64 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 16、RuleBackup 3、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7）
+- 单元测试：66 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 18、RuleBackup 3、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
