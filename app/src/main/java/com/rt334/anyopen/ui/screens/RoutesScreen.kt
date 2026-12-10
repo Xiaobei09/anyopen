@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,9 +93,9 @@ fun RoutesScreen(
     onPickFileToTest: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var selectedFilter by remember { mutableStateOf(RouteFilter.ALL) }
-    var searchQuery by remember { mutableStateOf("") }
-    var onlyDisabled by remember { mutableStateOf(false) }
+    var selectedFilter by rememberSaveable { mutableStateOf(RouteFilter.ALL) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var onlyDisabled by rememberSaveable { mutableStateOf(false) }
 
     val hasDisabledRules = remember(rules) { rules.any { !it.rule.enabled } }
 
@@ -270,7 +271,9 @@ fun RoutesScreen(
                         modifier = Modifier.testTag("route_filter_${filter.name.lowercase()}")
                     )
                 }
-                if (hasDisabledRules) {
+                // Keep the chip while the filter is on: re-enabling the last
+                // disabled rule must not leave an invisible, stuck filter.
+                if (hasDisabledRules || onlyDisabled) {
                     FilterChip(
                         selected = onlyDisabled,
                         onClick = { onlyDisabled = !onlyDisabled },

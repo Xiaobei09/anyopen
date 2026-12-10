@@ -47,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,12 +92,12 @@ fun SystemAndHistoryScreen(
     onRestorePresets: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var testUrl by remember { mutableStateOf("https://github.com") }
-    var testShareText by remember { mutableStateOf("测试通过任意打开转发文本内容") }
+    var testUrl by rememberSaveable { mutableStateOf("https://github.com") }
+    var testShareText by rememberSaveable { mutableStateOf("测试通过任意打开转发文本内容") }
     var showRestorePresetsConfirm by remember { mutableStateOf(false) }
     var showClearHistoryConfirm by remember { mutableStateOf(false) }
     var historyDetail by remember { mutableStateOf<OpenHistoryEntity?>(null) }
-    var historyQuery by remember { mutableStateOf("") }
+    var historyQuery by rememberSaveable { mutableStateOf("") }
     var historyClock by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {

@@ -44,16 +44,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rt334.anyopen.data.model.RuleWithTargets
 import com.rt334.anyopen.engine.InstalledAppInfo
 import com.rt334.anyopen.engine.InstalledAppScanner
+import com.rt334.anyopen.ui.AppLibrarySummary
 import com.rt334.anyopen.ui.components.AppIconView
 import com.rt334.anyopen.ui.components.MonoBadge
 import com.rt334.anyopen.ui.components.RuleIconBadge
@@ -79,8 +82,8 @@ fun AppsLibraryScreen(
     onCreateRuleForApp: (InstalledAppInfo) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf(AppLibraryFilter.ALL) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(AppLibraryFilter.ALL) }
     var selectedAppForAssignment by remember { mutableStateOf<InstalledAppInfo?>(null) }
 
     val packageRuleCount = remember(rules) {
@@ -130,7 +133,10 @@ fun AppsLibraryScreen(
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
+                        IconButton(
+                            onClick = { searchQuery = "" },
+                            modifier = Modifier.testTag("apps_library_search_clear")
+                        ) {
                             Icon(Icons.Filled.Close, contentDescription = "清空")
                         }
                     }
@@ -205,6 +211,21 @@ fun AppsLibraryScreen(
             Spacer(modifier = Modifier.height(8.dp))
         }
 
+        if (installedApps.isNotEmpty()) {
+            Text(
+                text = AppLibrarySummary.describe(
+                    totalCount = installedApps.size,
+                    visibleCount = filteredApps.size,
+                    assignedCount = filteredApps.count { (packageRuleCount[it.packageName] ?: 0) > 0 }
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(bottom = 8.dp)
+                    .testTag("apps_library_summary")
+            )
+        }
+
         if (isScanning && installedApps.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -221,11 +242,39 @@ fun AppsLibraryScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "没有匹配的应用",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Column(
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = AppLibrarySummary.emptyMessage(
+                            query = searchQuery,
+                            filterLabel = filter.takeIf { it != AppLibraryFilter.ALL }?.label
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (searchQuery.isNotBlank()) {
+                            TextButton(
+                                onClick = { searchQuery = "" },
+                                modifier = Modifier.testTag("apps_library_clear_query")
+                            ) {
+                                Text("清空搜索")
+                            }
+                        }
+                        if (filter != AppLibraryFilter.ALL) {
+                            TextButton(
+                                onClick = { filter = AppLibraryFilter.ALL },
+                                modifier = Modifier.testTag("apps_library_reset_filter")
+                            ) {
+                                Text("查看全部应用")
+                            }
+                        }
+                    }
+                }
             }
         } else {
             LazyColumn(
