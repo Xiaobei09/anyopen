@@ -488,6 +488,9 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                 onQuickAddAppToRule = { rwt ->
                                     quickAddRuleTarget = rwt
                                 },
+                                onToggleRuleEnabled = { rwt, enabled ->
+                                    viewModel.updateRule(rwt.rule.copy(enabled = enabled))
+                                },
                                 onCreateNewRule = {
                                     openCreateRuleSheet(RuleEditorSeed())
                                 },

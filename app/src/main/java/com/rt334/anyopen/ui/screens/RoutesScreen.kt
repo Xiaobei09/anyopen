@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,6 +55,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -89,6 +92,7 @@ fun RoutesScreen(
     appScanner: InstalledAppScanner,
     onOpenRuleDetail: (Long) -> Unit,
     onQuickAddAppToRule: (RuleWithTargets) -> Unit,
+    onToggleRuleEnabled: (RuleWithTargets, Boolean) -> Unit,
     onCreateNewRule: () -> Unit,
     onPickFileToTest: () -> Unit,
     modifier: Modifier = Modifier
@@ -338,7 +342,7 @@ fun RoutesScreen(
                         Text(
                             text = when {
                                 searchQuery.isNotBlank() -> "换个关键词，或清空搜索查看全部规则。"
-                                onlyDisabled -> "在规则详情中停用规则后，可在这里快速找到它们。"
+                                onlyDisabled -> "在规则列表或详情中停用规则后，可在这里快速找到它们。"
                                 else -> "你可以切换到「全部」为预设分类绑定应用，或新建专属规则。"
                             },
                             style = MaterialTheme.typography.bodySmall,
@@ -354,7 +358,8 @@ fun RoutesScreen(
                     appLabelMap = appLabelMap,
                     appScanner = appScanner,
                     onClick = { onOpenRuleDetail(item.rule.id) },
-                    onQuickAddApp = { onQuickAddAppToRule(item) }
+                    onQuickAddApp = { onQuickAddAppToRule(item) },
+                    onToggleEnabled = { enabled -> onToggleRuleEnabled(item, enabled) }
                 )
             }
         }
@@ -369,7 +374,8 @@ private fun RouteRuleCard(
     appLabelMap: Map<String, String>,
     appScanner: InstalledAppScanner,
     onClick: () -> Unit,
-    onQuickAddApp: () -> Unit
+    onQuickAddApp: () -> Unit,
+    onToggleEnabled: (Boolean) -> Unit
 ) {
     val rule = ruleWithTargets.rule
     val targets = ruleWithTargets.sortedTargets
@@ -498,6 +504,16 @@ private fun RouteRuleCard(
                         }
                     }
                 }
+                Switch(
+                    checked = rule.enabled,
+                    onCheckedChange = onToggleEnabled,
+                    modifier = Modifier
+                        .semantics {
+                            contentDescription =
+                                if (rule.enabled) "停用「${rule.name}」" else "启用「${rule.name}」"
+                        }
+                        .testTag("rule_enabled_switch_${rule.id}")
+                )
                 Icon(
                     imageVector = Icons.Filled.ChevronRight,
                     contentDescription = "进入规则详情",
