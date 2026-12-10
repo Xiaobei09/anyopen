@@ -97,8 +97,11 @@ fun SystemAndHistoryScreen(
     var testShareText by rememberSaveable { mutableStateOf("测试通过任意打开转发文本内容") }
     var showRestorePresetsConfirm by remember { mutableStateOf(false) }
     var showClearHistoryConfirm by remember { mutableStateOf(false) }
-    var historyDetail by remember { mutableStateOf<OpenHistoryEntity?>(null) }
+    var historyDetailId by rememberSaveable { mutableStateOf<Long?>(null) }
     var historyQuery by rememberSaveable { mutableStateOf("") }
+    val historyDetail = remember(history, historyDetailId) {
+        historyDetailId?.let { id -> history.firstOrNull { it.id == id } }
+    }
     var historyClock by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -491,7 +494,7 @@ fun SystemAndHistoryScreen(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { historyDetail = entry }
+                        .clickable { historyDetailId = entry.id }
                 ) {
                     Row(
                         modifier = Modifier
@@ -630,7 +633,7 @@ fun SystemAndHistoryScreen(
 
     historyDetail?.let { entry ->
         AlertDialog(
-            onDismissRequest = { historyDetail = null },
+            onDismissRequest = { historyDetailId = null },
             title = {
                 Text(
                     text = entry.displayName,
@@ -680,7 +683,7 @@ fun SystemAndHistoryScreen(
                             if (matchedRuleId != null) {
                                 OutlinedButton(
                                     onClick = {
-                                        historyDetail = null
+                                        historyDetailId = null
                                         onOpenRuleById(matchedRuleId)
                                     },
                                     modifier = Modifier
@@ -693,7 +696,7 @@ fun SystemAndHistoryScreen(
                             if (draft != null) {
                                 OutlinedButton(
                                     onClick = {
-                                        historyDetail = null
+                                        historyDetailId = null
                                         onCreateRuleFromHistory(entry)
                                     },
                                     modifier = Modifier
@@ -716,7 +719,7 @@ fun SystemAndHistoryScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        historyDetail = null
+                        historyDetailId = null
                         onDeleteHistoryEntry(entry)
                     },
                     modifier = Modifier.testTag("history_delete_confirm")
@@ -725,7 +728,7 @@ fun SystemAndHistoryScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { historyDetail = null }) {
+                TextButton(onClick = { historyDetailId = null }) {
                     Text("关闭")
                 }
             }

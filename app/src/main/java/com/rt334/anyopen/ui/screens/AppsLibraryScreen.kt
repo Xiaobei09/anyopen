@@ -84,7 +84,10 @@ fun AppsLibraryScreen(
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(AppLibraryFilter.ALL) }
-    var selectedAppForAssignment by remember { mutableStateOf<InstalledAppInfo?>(null) }
+    var selectedAppPackage by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedAppForAssignment = remember(installedApps, selectedAppPackage) {
+        selectedAppPackage?.let { pkg -> installedApps.firstOrNull { it.packageName == pkg } }
+    }
 
     val packageRuleCount = remember(rules) {
         val counts = mutableMapOf<String, Int>()
@@ -295,7 +298,7 @@ fun AppsLibraryScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .clickable { selectedAppForAssignment = app }
+                            .clickable { selectedAppPackage = app.packageName }
                             .testTag("app_library_item_${app.packageName}")
                     ) {
                         Row(
@@ -362,7 +365,7 @@ fun AppsLibraryScreen(
     selectedAppForAssignment?.let { app ->
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
-            onDismissRequest = { selectedAppForAssignment = null },
+            onDismissRequest = { selectedAppPackage = null },
             sheetState = sheetState
         ) {
             Column(
@@ -461,7 +464,7 @@ fun AppsLibraryScreen(
                 OutlinedButton(
                     onClick = {
                         val targetApp = app
-                        selectedAppForAssignment = null
+                        selectedAppPackage = null
                         onCreateRuleForApp(targetApp)
                     },
                     modifier = Modifier
