@@ -31,6 +31,12 @@ data class BackupRule(
     val targets: List<BackupTarget> = emptyList()
 )
 
+/** A decoded backup plus how many entries were dropped as malformed. */
+data class BackupDecodeResult(
+    val rules: List<BackupRule>,
+    val skippedEntries: Int
+)
+
 /**
  * JSON codec for exporting and importing the user's routes.
  *
@@ -85,7 +91,13 @@ object RuleBackupCodec {
      * backup document. Individual malformed entries are skipped so one bad row
      * cannot block the whole import.
      */
-    fun decode(json: String): List<BackupRule>? {
+    fun decode(json: String): List<BackupRule>? = decodeWithReport(json)?.rules
+
+    /**
+     * Same as [decode], but also reports how many entries were dropped because
+     * they were not JSON objects or missed the required name/pattern fields.
+     */
+    fun decodeWithReport(json: String): BackupDecodeResult? {
         val root = try {
             JSONObject(json)
         } catch (_: JSONException) {
@@ -96,11 +108,19 @@ object RuleBackupCodec {
         val ruleArray = root.optJSONArray("rules") ?: return null
 
         val result = mutableListOf<BackupRule>()
+        var skippedEntries = 0
         for (index in 0 until ruleArray.length()) {
-            val entry = ruleArray.optJSONObject(index) ?: continue
+            val entry = ruleArray.optJSONObject(index)
+            if (entry == null) {
+                skippedEntries++
+                continue
+            }
             val name = entry.optString("name").trim()
             val pattern = entry.optString("pattern").trim()
-            if (name.isEmpty() || pattern.isEmpty()) continue
+            if (name.isEmpty() || pattern.isEmpty()) {
+                skippedEntries++
+                continue
+            }
 
             val targets = mutableListOf<BackupTarget>()
             val targetArray = entry.optJSONArray("targets")
@@ -146,6 +166,6 @@ object RuleBackupCodec {
                 targets = normalizedTargets
             )
         }
-        return result
+        return BackupDecodeResult(result, skippedEntries)
     }
 }

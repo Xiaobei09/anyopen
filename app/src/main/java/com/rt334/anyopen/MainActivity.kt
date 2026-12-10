@@ -65,6 +65,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.rt334.anyopen.data.backup.BackupImportSummary
 import com.rt334.anyopen.data.backup.RuleBackupCodec
 import com.rt334.anyopen.data.model.MatchCategory
 import com.rt334.anyopen.data.model.OpenHistoryEntity
@@ -205,7 +206,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                         context.contentResolver.openInputStream(uri)
                             ?.bufferedReader()
                             ?.use { it.readText() }
-                            ?.let(RuleBackupCodec::decode)
+                            ?.let(RuleBackupCodec::decodeWithReport)
                     }.getOrNull()
                 }
                 when {
@@ -215,20 +216,26 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                         Toast.LENGTH_SHORT
                     ).show()
 
-                    decoded.isEmpty() -> Toast.makeText(
-                        context,
-                        "备份中没有可导入的规则",
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    else -> viewModel.importRules(decoded) { count ->
-                        val skipped = decoded.size - count
-                        val message = if (skipped > 0) {
-                            "已导入 $count 条，跳过 $skipped 条重复"
+                    decoded.rules.isEmpty() -> {
+                        val message = if (decoded.skippedEntries > 0) {
+                            "备份中没有有效规则（跳过 ${decoded.skippedEntries} 条无效条目）"
                         } else {
-                            "已导入 $count 条规则"
+                            "备份中没有可导入的规则"
                         }
                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    }
+
+                    else -> viewModel.importRules(decoded.rules) { count ->
+                        val duplicates = decoded.rules.size - count
+                        Toast.makeText(
+                            context,
+                            BackupImportSummary.message(
+                                imported = count,
+                                duplicates = duplicates,
+                                invalid = decoded.skippedEntries
+                            ),
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
                 }
             }

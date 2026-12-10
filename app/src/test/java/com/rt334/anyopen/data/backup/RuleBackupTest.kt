@@ -97,4 +97,41 @@ class RuleBackupTest {
         assertFalse(backup.targets[1].isDefault)
         assertTrue(backup.enabled)
     }
+
+    @Test
+    fun `decodeWithReport counts malformed entries`() {
+        val payload = """
+            {
+              "version": 1,
+              "rules": [
+                "not-an-object",
+                {"name": "", "pattern": "md", "targets": []},
+                {"name": "broken", "pattern": "", "targets": []},
+                {"name": "valid", "category": "EXTENSION", "pattern": "md", "targets": []}
+              ]
+            }
+        """.trimIndent()
+
+        val decoded = RuleBackupCodec.decodeWithReport(payload)
+
+        assertEquals(1, decoded!!.rules.size)
+        assertEquals("valid", decoded.rules.single().name)
+        assertEquals(3, decoded.skippedEntries)
+    }
+
+    @Test
+    fun `decodeWithReport reports no skipped entries for a clean backup`() {
+        val rules = listOf(rule(id = 1, category = MatchCategory.EXTENSION, pattern = "md"))
+
+        val decoded = RuleBackupCodec.decodeWithReport(RuleBackupCodec.encode(rules))
+
+        assertEquals(1, decoded!!.rules.size)
+        assertEquals(0, decoded.skippedEntries)
+    }
+
+    @Test
+    fun `decodeWithReport rejects unsupported payloads`() {
+        assertNull(RuleBackupCodec.decodeWithReport("not json"))
+        assertNull(RuleBackupCodec.decodeWithReport("""{"version":99,"rules":[]}"""))
+    }
 }
