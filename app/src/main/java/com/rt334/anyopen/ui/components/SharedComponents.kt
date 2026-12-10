@@ -1,5 +1,9 @@
 package com.rt334.anyopen.ui.components
 
+import android.graphics.Canvas
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
+import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -77,6 +81,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import com.rt334.anyopen.data.model.ForwardActionMode
 import com.rt334.anyopen.data.model.MatchCategory
@@ -101,9 +106,7 @@ fun AppIconView(
 ) {
     val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = packageName) {
         value = withContext(Dispatchers.IO) {
-            runCatching {
-                appScanner.getAppIcon(packageName)?.toBitmap(width = 128, height = 128)?.asImageBitmap()
-            }.getOrNull()
+            renderAppIcon(appScanner.getAppIcon(packageName), sizePx = 128)
         }
     }
 
@@ -131,6 +134,33 @@ fun AppIconView(
             )
         }
     }
+}
+
+private const val ADAPTIVE_ICON_VIEWPORT_DP = 108f
+private const val ADAPTIVE_ICON_VISIBLE_DP = 72f
+
+private fun renderAppIcon(drawable: Drawable?, sizePx: Int): ImageBitmap? {
+    drawable ?: return null
+    return runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && drawable is AdaptiveIconDrawable) {
+            val bitmap = createBitmap(sizePx, sizePx)
+            val canvas = Canvas(bitmap)
+            // Launchers show only the central 72dp of the 108dp adaptive layer; drawing the
+            // whole layer makes the same icon look smaller inside the app than on the desktop.
+            val scale = sizePx / ADAPTIVE_ICON_VISIBLE_DP
+            val inset = (ADAPTIVE_ICON_VIEWPORT_DP - ADAPTIVE_ICON_VISIBLE_DP) / 2f * scale
+            drawable.setBounds(
+                -inset.toInt(),
+                -inset.toInt(),
+                (ADAPTIVE_ICON_VIEWPORT_DP * scale - inset).toInt(),
+                (ADAPTIVE_ICON_VIEWPORT_DP * scale - inset).toInt()
+            )
+            drawable.draw(canvas)
+            bitmap.asImageBitmap()
+        } else {
+            drawable.toBitmap(width = sizePx, height = sizePx).asImageBitmap()
+        }
+    }.getOrNull()
 }
 
 fun ruleIconVector(iconKey: String): ImageVector = when (iconKey) {
