@@ -115,6 +115,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 历史与规则互链 | 40d9017 | 历史详情在命中规则仍存在时可一键跳转规则详情；规则详情新增「最近命中」，按规则名展示最近 3 次成功打开记录（内容、目标应用与时间）；`RuleHistoryHitsTest` 覆盖规则过滤、时间倒序、条数上限与空输入 |
 | 选择器命中原因 | ea48f6d | 打开方式选择器在置顶应用副标题与顶部命中摘要中展示匹配原因（匹配域名、匹配协议、匹配扩展名、匹配类型或匹配系统分享）；`IntentEngineTest` 新增 1 例覆盖各类来源文案 |
 | 历史命中规则按 ID 关联 | 47245ac | 数据库版本升至 v3，迁移仅为 `open_history` 增加 `matchedRuleId INTEGER NOT NULL DEFAULT 0`；历史详情跳转与规则详情「最近命中」优先按 ID，规则重名或改名后不再跳错或串记录，旧记录按名称回退；`HistoryRuleResolverTest` 6 例、`RuleHistoryHitsTest` 6 例、`AnyOpenDatabaseMigrationTest` 3 例 |
+| 规则列表直接启停 | 773f805 | 规则卡片右侧新增启停开关，无需进入详情；停用后保留全部配置并立即退出匹配，卡片「已停用」标识、筛选与详情开关同步；纯 UI，无逻辑分支可断言 |
 
 ## 测试基线
 
