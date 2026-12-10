@@ -83,6 +83,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 规则启用/停用 | fdc16b9 | 数据库版本升至 v2，迁移仅为 `open_rules` 增加 `enabled INTEGER NOT NULL DEFAULT 1`；停用规则不参与匹配，列表显示「已停用」，备份导入导出保留开关状态，`AnyOpenDatabaseMigrationTest` 验证 v1→v2 与重开后的停用状态 |
 | 规则导入去重 | 307def8 | 导入前用内容指纹（规则名、分类、匹配内容、转发方式、自动直达、图标、目标顺序与首选标记；本地启用状态不参与）比对现有规则，完全相同则跳过；Toast 反馈导入/跳过数量，同一备份重复导入幂等，`AnyOpenRepositoryTest` 覆盖同备份、停用后重导、同现有规则与内容差异场景 |
 | 历史记录快捷操作 | 75b05a2 | 历史条目可一键复制原始 URI；网页链接与 `magnet:`、`tel:` 等协议可再次经选择器打开；纯文本分享不提供复制/重开，`HistoryEntryActionsTest` 覆盖 URI 识别与协议白名单 |
+| 预设规则恢复 | 4003bf8 | 「接管与测试」可补回被删除的内置预设规则；按名称匹配，保留现有规则、目标应用与停用状态，仅规范化预设展示顺序；`AnyOpenRepositoryTest` 覆盖部分删除、目标/停用保留、重复恢复幂等与自定义规则不受影响 |
 
 ## 测试基线
 
@@ -90,5 +91,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：78 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 20、RuleBackup 3、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10）
+- 单元测试：82 个（IntentEngine 12、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 24、RuleBackup 3、DatabaseMigration 2、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
