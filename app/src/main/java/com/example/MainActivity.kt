@@ -1,0 +1,484 @@
+package com.example
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AltRoute
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.AltRoute
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.data.model.MatchCategory
+import com.example.data.model.OpenRuleEntity
+import com.example.data.model.RuleWithTargets
+import com.example.engine.InstalledAppInfo
+import com.example.ui.components.AppPickerBottomSheet
+import com.example.ui.components.RuleEditorSheet
+import com.example.ui.screens.AppsLibraryScreen
+import com.example.ui.screens.RoutesScreen
+import com.example.ui.screens.RuleDetailScreen
+import com.example.ui.screens.SystemAndHistoryScreen
+import com.example.ui.theme.AnyOpenTheme
+import com.example.ui.viewmodel.AnyOpenViewModel
+
+private const val ROUTE_RULES = "routes"
+private const val ROUTE_APPS = "apps"
+private const val ROUTE_SYSTEM = "system"
+private const val ROUTE_RULE_DETAIL = "rule_detail/{ruleId}"
+
+private data class TopLevelDestination(
+    val route: String,
+    val label: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+)
+
+private val TopLevelDestinations = listOf(
+    TopLevelDestination(ROUTE_RULES, "打开方式", Icons.Filled.AltRoute, Icons.Outlined.AltRoute),
+    TopLevelDestination(ROUTE_APPS, "应用库", Icons.Filled.Apps, Icons.Outlined.Apps),
+    TopLevelDestination(ROUTE_SYSTEM, "接管与测试", Icons.Filled.Tune, Icons.Outlined.Tune)
+)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        val app = application as AnyOpenApplication
+        val factory = AnyOpenViewModel.Factory(
+            repository = app.repository,
+            appScanner = app.appScanner,
+            aliasManager = app.aliasManager
+        )
+
+        setContent {
+            AnyOpenTheme {
+                val vm: AnyOpenViewModel = viewModel(factory = factory)
+                AnyOpenMainApp(viewModel = vm)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
+    val context = LocalContext.current
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route ?: ROUTE_RULES
+
+    val rules by viewModel.rulesWithTargets.collectAsStateWithLifecycle()
+    val installedApps by viewModel.installedApps.collectAsStateWithLifecycle()
+    val isScanningApps by viewModel.isScanningApps.collectAsStateWithLifecycle()
+    val history by viewModel.openHistory.collectAsStateWithLifecycle()
+    val aliasStates by viewModel.aliasStates.collectAsStateWithLifecycle()
+
+    var showCreateRuleSheet by remember { mutableStateOf(false) }
+    var preselectedAppForNewRule by remember { mutableStateOf<InstalledAppInfo?>(null) }
+    var quickAddRuleTarget by remember { mutableStateOf<RuleWithTargets?>(null) }
+
+    LifecycleResumeEffect(Unit) {
+        viewModel.refreshInstalledApps()
+        viewModel.refreshAliasStates()
+        onPauseOrDispose {}
+    }
+
+    // Zero-permission SAF OpenDocument launcher for testing real files
+    val openDocumentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val mime = context.contentResolver.getType(uri) ?: "*/*"
+            val testIntent = Intent(context, OpenRouterActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                setDataAndType(uri, mime)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                putExtra(OpenRouterActivity.EXTRA_BYPASS_AUTO_LAUNCH, true)
+            }
+            context.startActivity(testIntent)
+        }
+    }
+
+    fun launchUrlTest(url: String) {
+        val normalized = if (url.contains("://")) url else "https://$url"
+        val testIntent = Intent(context, OpenRouterActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            data = Uri.parse(normalized)
+            putExtra(OpenRouterActivity.EXTRA_BYPASS_AUTO_LAUNCH, true)
+        }
+        context.startActivity(testIntent)
+    }
+
+    fun launchShareTest(text: String) {
+        val testIntent = Intent(context, OpenRouterActivity::class.java).apply {
+            action = Intent.ACTION_SEND
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+            putExtra(OpenRouterActivity.EXTRA_BYPASS_AUTO_LAUNCH, true)
+        }
+        context.startActivity(testIntent)
+    }
+
+    fun launchRuleSampleTest(rule: OpenRuleEntity) {
+        val firstToken = rule.matchPattern
+            .split(",", ";", " ")
+            .map { it.trim() }
+            .firstOrNull { it.isNotEmpty() }
+            .orEmpty()
+
+        val testIntent = Intent(context, OpenRouterActivity::class.java).apply {
+            putExtra(OpenRouterActivity.EXTRA_BYPASS_AUTO_LAUNCH, true)
+            when (rule.categoryEnum()) {
+                MatchCategory.URL_SCHEME -> {
+                    action = Intent.ACTION_VIEW
+                    val sampleUrl = when {
+                        firstToken.contains("://") -> firstToken
+                        firstToken.contains(".") -> "https://$firstToken"
+                        firstToken.equals("http", ignoreCase = true) -> "http://example.com"
+                        else -> "https://example.com"
+                    }
+                    data = Uri.parse(sampleUrl)
+                }
+                MatchCategory.SHARE_ACTION -> {
+                    action = Intent.ACTION_SEND
+                    type = if (firstToken.contains("/")) firstToken else "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, "测试规则「${rule.name}」的系统分享内容")
+                }
+                MatchCategory.EXTENSION -> {
+                    action = Intent.ACTION_VIEW
+                    val ext = firstToken.removePrefix(".").ifBlank { "txt" }
+                    val sampleMime = rule.overrideMimeType.ifBlank { "*/*" }
+                    setDataAndType(Uri.parse("file:///storage/emulated/0/sample_test.$ext"), sampleMime)
+                }
+                MatchCategory.MIME_TYPE -> {
+                    action = Intent.ACTION_VIEW
+                    val sampleMime = firstToken.ifBlank { "*/*" }
+                    setDataAndType(Uri.parse("file:///storage/emulated/0/sample_file"), sampleMime)
+                }
+            }
+        }
+        context.startActivity(testIntent)
+    }
+
+    val isTopLevel = TopLevelDestinations.any { it.route == currentRoute }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val useNavRail = maxWidth >= 600.dp
+
+        Row(modifier = Modifier.fillMaxSize()) {
+            if (useNavRail && isTopLevel) {
+                NavigationRail(
+                    modifier = Modifier.fillMaxHeight(),
+                    containerColor = MaterialTheme.colorScheme.surface
+                ) {
+                    TopLevelDestinations.forEach { dest ->
+                        val selected = currentRoute == dest.route
+                        NavigationRailItem(
+                            selected = selected,
+                            onClick = {
+                                if (!selected) {
+                                    navController.navigate(dest.route) {
+                                        popUpTo(ROUTE_RULES) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                    contentDescription = dest.label
+                                )
+                            },
+                            label = { Text(dest.label) }
+                        )
+                    }
+                }
+            }
+
+            Scaffold(
+                modifier = Modifier.weight(1f),
+                containerColor = MaterialTheme.colorScheme.background,
+                topBar = {
+                    if (isTopLevel) {
+                        val titleText = when (currentRoute) {
+                            ROUTE_APPS -> "本机应用库"
+                            ROUTE_SYSTEM -> "系统接管与测试"
+                            else -> "任意打开"
+                        }
+                        CenterAlignedTopAppBar(
+                            title = {
+                                Text(
+                                    text = titleText,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            },
+                            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.background
+                            )
+                        )
+                    }
+                },
+                bottomBar = {
+                    if (!useNavRail && isTopLevel) {
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            windowInsets = WindowInsets.navigationBars
+                        ) {
+                            TopLevelDestinations.forEach { dest ->
+                                val selected = currentRoute == dest.route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = {
+                                        if (!selected) {
+                                            navController.navigate(dest.route) {
+                                                popUpTo(ROUTE_RULES) { saveState = true }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        }
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                            contentDescription = dest.label
+                                        )
+                                    },
+                                    label = { Text(dest.label) },
+                                    modifier = Modifier.testTag("nav_tab_${dest.route}")
+                                )
+                            }
+                        }
+                    }
+                },
+                floatingActionButton = {
+                    if (currentRoute == ROUTE_RULES) {
+                        FloatingActionButton(
+                            onClick = {
+                                preselectedAppForNewRule = null
+                                showCreateRuleSheet = true
+                            },
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.testTag("fab_new_rule")
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = "新建打开方式")
+                        }
+                    }
+                }
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = ROUTE_RULES,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .widthIn(max = 760.dp)
+                    ) {
+                        composable(ROUTE_RULES) {
+                            RoutesScreen(
+                                rules = rules,
+                                installedApps = installedApps,
+                                aliasStates = aliasStates,
+                                appScanner = viewModel.appScanner,
+                                onOpenRuleDetail = { ruleId ->
+                                    navController.navigate("rule_detail/$ruleId")
+                                },
+                                onQuickAddAppToRule = { rwt ->
+                                    quickAddRuleTarget = rwt
+                                },
+                                onCreateNewRule = {
+                                    preselectedAppForNewRule = null
+                                    showCreateRuleSheet = true
+                                },
+                                onPickFileToTest = {
+                                    openDocumentLauncher.launch(arrayOf("*/*"))
+                                }
+                            )
+                        }
+
+                        composable(ROUTE_APPS) {
+                            AppsLibraryScreen(
+                                installedApps = installedApps,
+                                isScanning = isScanningApps,
+                                rules = rules,
+                                appScanner = viewModel.appScanner,
+                                onRefreshApps = { viewModel.refreshInstalledApps() },
+                                onToggleAppInRule = { ruleId, pkg, included ->
+                                    viewModel.togglePackageInRule(ruleId, pkg, included)
+                                },
+                                onCreateRuleForApp = { appInfo ->
+                                    preselectedAppForNewRule = appInfo
+                                    showCreateRuleSheet = true
+                                }
+                            )
+                        }
+
+                        composable(ROUTE_SYSTEM) {
+                            SystemAndHistoryScreen(
+                                aliasStates = aliasStates,
+                                history = history,
+                                appScanner = viewModel.appScanner,
+                                onToggleAlias = { alias, enabled ->
+                                    viewModel.toggleSystemAlias(alias, enabled)
+                                },
+                                onPickFileToTest = {
+                                    openDocumentLauncher.launch(arrayOf("*/*"))
+                                },
+                                onTestUrl = { launchUrlTest(it) },
+                                onTestShareText = { launchShareTest(it) },
+                                onClearHistory = { viewModel.clearHistory() }
+                            )
+                        }
+
+                        composable(
+                            route = ROUTE_RULE_DETAIL,
+                            arguments = listOf(navArgument("ruleId") { type = NavType.LongType })
+                        ) { entry ->
+                            val ruleId = entry.arguments?.getLong("ruleId") ?: -1L
+                            val detailRule by remember(ruleId) {
+                                viewModel.observeRuleById(ruleId)
+                            }.collectAsStateWithLifecycle(initialValue = null)
+
+                            RuleDetailScreen(
+                                ruleWithTargets = detailRule,
+                                installedApps = installedApps,
+                                appScanner = viewModel.appScanner,
+                                onBack = { navController.popBackStack() },
+                                onUpdateRule = { viewModel.updateRule(it) },
+                                onDeleteRule = { id ->
+                                    viewModel.deleteRule(id) {
+                                        navController.popBackStack()
+                                    }
+                                },
+                                onAddApp = { pkg, act ->
+                                    viewModel.addAppToRule(
+                                        ruleId = ruleId,
+                                        packageName = pkg,
+                                        activityName = act
+                                    )
+                                },
+                                onRemoveTarget = { viewModel.removeTargetById(it) },
+                                onToggleDefault = { targetId, makeDefault ->
+                                    viewModel.toggleDefaultTarget(ruleId, targetId, makeDefault)
+                                },
+                                onUpdateTargetOverride = { target, mime, mode ->
+                                    viewModel.updateTargetOverrides(target, mime, mode)
+                                },
+                                onTestRule = { launchRuleSampleTest(it) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCreateRuleSheet) {
+        val preApp = preselectedAppForNewRule
+        RuleEditorSheet(
+            existingRule = null,
+            initialName = if (preApp != null) "${preApp.label} 专属打开方式" else "",
+            onDismiss = {
+                showCreateRuleSheet = false
+                preselectedAppForNewRule = null
+            },
+            onSave = { name, category, pattern, sourceAction, overrideMime, forwardMode, autoLaunch, iconKey ->
+                viewModel.createRule(
+                    name = name,
+                    category = category,
+                    pattern = pattern,
+                    sourceAction = sourceAction,
+                    overrideMimeType = overrideMime,
+                    forwardActionMode = forwardMode,
+                    autoLaunch = autoLaunch,
+                    iconKey = iconKey
+                ) { newId ->
+                    if (preApp != null) {
+                        viewModel.addAppToRule(
+                            ruleId = newId,
+                            packageName = preApp.packageName
+                        )
+                    }
+                }
+                showCreateRuleSheet = false
+                preselectedAppForNewRule = null
+            }
+        )
+    }
+
+    quickAddRuleTarget?.let { rwt ->
+        AppPickerBottomSheet(
+            title = "添加应用到「${rwt.rule.name}」",
+            subtitle = "选择任意本机应用，即可出现在该类型的打开方式中",
+            installedApps = installedApps,
+            alreadyAddedPackages = rwt.targets.map { it.packageName }.toSet(),
+            appScanner = viewModel.appScanner,
+            onDismiss = { quickAddRuleTarget = null },
+            onSelectApp = { pkg, act ->
+                viewModel.addAppToRule(
+                    ruleId = rwt.rule.id,
+                    packageName = pkg,
+                    activityName = act
+                )
+                quickAddRuleTarget = null
+            }
+        )
+    }
+}

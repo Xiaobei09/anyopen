@@ -1,0 +1,199 @@
+package com.example.data.repository
+
+import com.example.data.local.AnyOpenDao
+import com.example.data.model.ForwardActionMode
+import com.example.data.model.MatchCategory
+import com.example.data.model.OpenHistoryEntity
+import com.example.data.model.OpenRuleEntity
+import com.example.data.model.RuleTargetAppEntity
+import com.example.data.model.RuleWithTargets
+import kotlinx.coroutines.flow.Flow
+
+class AnyOpenRepository(private val dao: AnyOpenDao) {
+
+    val rulesWithTargets: Flow<List<RuleWithTargets>> = dao.observeRulesWithTargets()
+
+    val openHistory: Flow<List<OpenHistoryEntity>> = dao.observeHistory()
+
+    fun observeRuleById(ruleId: Long): Flow<RuleWithTargets?> = dao.observeRuleById(ruleId)
+
+    suspend fun getAllRulesOnce(): List<RuleWithTargets> = dao.getAllRulesWithTargetsOnce()
+
+    suspend fun ensureDefaultPresetsSeeded() {
+        if (dao.getRuleCount() > 0) return
+        val now = System.currentTimeMillis()
+        val presets = listOf(
+            OpenRuleEntity(
+                name = "文本与代码文件",
+                matchCategory = MatchCategory.EXTENSION.name,
+                matchPattern = "txt,md,markdown,json,xml,yaml,yml,log,conf,ini,csv",
+                sourceAction = "ACTION_VIEW",
+                overrideMimeType = "text/plain",
+                forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
+                iconKey = "code",
+                isPreset = true,
+                createdAt = now - 9000
+            ),
+            OpenRuleEntity(
+                name = "所有图片文件",
+                matchCategory = MatchCategory.MIME_TYPE.name,
+                matchPattern = "image/*",
+                sourceAction = "ACTION_VIEW",
+                overrideMimeType = "",
+                forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
+                iconKey = "image",
+                isPreset = true,
+                createdAt = now - 8000
+            ),
+            OpenRuleEntity(
+                name = "所有视频文件",
+                matchCategory = MatchCategory.MIME_TYPE.name,
+                matchPattern = "video/*",
+                sourceAction = "ACTION_VIEW",
+                overrideMimeType = "",
+                forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
+                iconKey = "video",
+                isPreset = true,
+                createdAt = now - 7000
+            ),
+            OpenRuleEntity(
+                name = "所有音频文件",
+                matchCategory = MatchCategory.MIME_TYPE.name,
+                matchPattern = "audio/*",
+                sourceAction = "ACTION_VIEW",
+                overrideMimeType = "",
+                forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
+                iconKey = "audio",
+                isPreset = true,
+                createdAt = now - 6000
+            ),
+            OpenRuleEntity(
+                name = "PDF 与办公文档",
+                matchCategory = MatchCategory.EXTENSION.name,
+                matchPattern = "pdf,doc,docx,xls,xlsx,ppt,pptx,epub",
+                sourceAction = "ACTION_VIEW",
+                overrideMimeType = "",
+                forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
+                iconKey = "pdf",
+                isPreset = true,
+                createdAt = now - 5000
+            ),
+            OpenRuleEntity(
+                name = "网页链接 (HTTP/HTTPS)",
+                matchCategory = MatchCategory.URL_SCHEME.name,
+                matchPattern = "http,https",
+                sourceAction = "ACTION_VIEW",
+                overrideMimeType = "",
+                forwardActionMode = ForwardActionMode.FORCE_VIEW.name,
+                iconKey = "link",
+                isPreset = true,
+                createdAt = now - 4000
+            ),
+            OpenRuleEntity(
+                name = "压缩包与归档",
+                matchCategory = MatchCategory.EXTENSION.name,
+                matchPattern = "zip,rar,7z,tar,gz",
+                sourceAction = "ACTION_VIEW",
+                overrideMimeType = "",
+                forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
+                iconKey = "archive",
+                isPreset = true,
+                createdAt = now - 3000
+            ),
+            OpenRuleEntity(
+                name = "系统分享菜单 (文本/文件)",
+                matchCategory = MatchCategory.SHARE_ACTION.name,
+                matchPattern = "*/*",
+                sourceAction = "ACTION_SEND",
+                overrideMimeType = "",
+                forwardActionMode = ForwardActionMode.FORCE_SEND.name,
+                iconKey = "share",
+                isPreset = true,
+                createdAt = now - 2000
+            ),
+            OpenRuleEntity(
+                name = "任意未知文件 (万能兜底)",
+                matchCategory = MatchCategory.MIME_TYPE.name,
+                matchPattern = "*/*",
+                sourceAction = "ANY",
+                overrideMimeType = "",
+                forwardActionMode = ForwardActionMode.KEEP_ORIGINAL.name,
+                iconKey = "file",
+                isPreset = true,
+                createdAt = now - 1000
+            )
+        )
+        dao.insertRules(presets)
+    }
+
+    suspend fun createRule(rule: OpenRuleEntity): Long = dao.insertRule(rule)
+
+    suspend fun updateRule(rule: OpenRuleEntity) = dao.updateRule(rule)
+
+    suspend fun deleteRule(ruleId: Long) = dao.deleteRuleById(ruleId)
+
+    suspend fun addAppToRule(
+        ruleId: Long,
+        packageName: String,
+        activityName: String = "",
+        customOverrideMime: String = "",
+        customForwardMode: String = "",
+        setAsDefault: Boolean = false
+    ): Long {
+        val existing = dao.findTarget(ruleId, packageName, activityName)
+        if (existing != null) {
+            val updated = existing.copy(
+                customOverrideMime = customOverrideMime.ifBlank { existing.customOverrideMime },
+                customForwardMode = customForwardMode.ifBlank { existing.customForwardMode }
+            )
+            dao.updateTarget(updated)
+            if (setAsDefault) {
+                dao.clearDefaultForRule(ruleId)
+                dao.setTargetDefault(existing.id, true)
+            }
+            return existing.id
+        }
+        if (setAsDefault) {
+            dao.clearDefaultForRule(ruleId)
+        }
+        return dao.insertTarget(
+            RuleTargetAppEntity(
+                ruleId = ruleId,
+                packageName = packageName,
+                activityName = activityName,
+                customOverrideMime = customOverrideMime,
+                customForwardMode = customForwardMode,
+                isDefault = setAsDefault
+            )
+        )
+    }
+
+    suspend fun removeTargetById(targetId: Long) = dao.deleteTargetById(targetId)
+
+    suspend fun removePackageFromRule(ruleId: Long, packageName: String) =
+        dao.deleteTargetsByRuleAndPackage(ruleId, packageName)
+
+    suspend fun toggleDefaultTarget(ruleId: Long, targetId: Long, makeDefault: Boolean) {
+        dao.clearDefaultForRule(ruleId)
+        if (makeDefault) {
+            dao.setTargetDefault(targetId, true)
+        }
+    }
+
+    suspend fun updateTargetOverrides(
+        target: RuleTargetAppEntity,
+        customOverrideMime: String,
+        customForwardMode: String
+    ) {
+        dao.updateTarget(
+            target.copy(
+                customOverrideMime = customOverrideMime.trim(),
+                customForwardMode = customForwardMode
+            )
+        )
+    }
+
+    suspend fun recordOpenHistory(entry: OpenHistoryEntity) = dao.insertHistory(entry)
+
+    suspend fun clearHistory() = dao.clearHistory()
+}

@@ -1,0 +1,729 @@
+package com.example
+
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import com.example.data.model.ForwardActionMode
+import com.example.data.model.MatchCategory
+import com.example.data.model.OpenHistoryEntity
+import com.example.data.model.OpenRuleEntity
+import com.example.data.model.RuleTargetAppEntity
+import com.example.engine.IncomingIntentInfo
+import com.example.engine.InstalledAppInfo
+import com.example.engine.IntentEngine
+import com.example.engine.MatchedRuleResult
+import com.example.engine.NativeHandlerInfo
+import com.example.ui.components.AppIconView
+import com.example.ui.components.AppPickerBottomSheet
+import com.example.ui.components.MonoBadge
+import com.example.ui.theme.AnyOpenTheme
+import com.example.ui.theme.MonoTagStyle
+import kotlinx.coroutines.launch
+
+class OpenRouterActivity : ComponentActivity() {
+
+    companion object {
+        const val EXTRA_BYPASS_AUTO_LAUNCH = "com.example.EXTRA_BYPASS_AUTO_LAUNCH"
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        val app = application as AnyOpenApplication
+        val incoming = IntentEngine.parseIncomingIntent(this, intent)
+        val bypassAutoLaunch = intent.getBooleanExtra(EXTRA_BYPASS_AUTO_LAUNCH, false)
+
+        setContent {
+            AnyOpenTheme {
+                OpenRouterOverlay(
+                    incoming = incoming,
+                    app = app,
+                    bypassAutoLaunch = bypassAutoLaunch,
+                    onDispatchAndFinish = { pkg, act, appLabel, ruleName, overrideMime, forwardMode ->
+                        dispatchAndClose(
+                            incoming = incoming,
+                            targetPackage = pkg,
+                            targetActivity = act,
+                            targetAppLabel = appLabel,
+                            matchedRuleName = ruleName,
+                            overrideMime = overrideMime,
+                            forwardMode = forwardMode
+                        )
+                    },
+                    onOpenManager = {
+                        startActivity(
+                            Intent(this, MainActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                        )
+                        finish()
+                    },
+                    onDismiss = { finish() }
+                )
+            }
+        }
+    }
+
+    private fun dispatchAndClose(
+        incoming: IncomingIntentInfo,
+        targetPackage: String,
+        targetActivity: String,
+        targetAppLabel: String,
+        matchedRuleName: String,
+        overrideMime: String,
+        forwardMode: ForwardActionMode
+    ) {
+        val app = application as AnyOpenApplication
+        val result = IntentEngine.dispatchToApp(
+            context = this,
+            incoming = incoming,
+            targetPackage = targetPackage,
+            targetActivity = targetActivity,
+            overrideMime = overrideMime,
+            forwardMode = forwardMode
+        )
+
+        lifecycleScope.launch {
+            app.repository.recordOpenHistory(
+                OpenHistoryEntity(
+                    displayName = incoming.displayName,
+                    uriString = incoming.uriPreview,
+                    mimeType = incoming.mimeType,
+                    sourceAction = incoming.actionShortLabel,
+                    targetPackageName = targetPackage,
+                    targetAppName = targetAppLabel,
+                    matchedRuleName = matchedRuleName,
+                    overrideMimeUsed = if (overrideMime.isNotBlank()) overrideMime else result.effectiveMime
+                )
+            )
+        }
+
+        if (!result.success || result.message.contains("兼容") || result.message.contains("直接启动")) {
+            Toast.makeText(this, result.message, Toast.LENGTH_SHORT).show()
+        }
+        if (result.success) {
+            finish()
+        }
+    }
+}
+
+private data class PinnedCandidate(
+    val target: RuleTargetAppEntity,
+    val ruleName: String,
+    val effectiveOverrideMime: String,
+    val effectiveForwardMode: ForwardActionMode
+)
+
+@Composable
+private fun OpenRouterOverlay(
+    incoming: IncomingIntentInfo,
+    app: AnyOpenApplication,
+    bypassAutoLaunch: Boolean,
+    onDispatchAndFinish: (
+        pkg: String,
+        act: String,
+        appLabel: String,
+        ruleName: String,
+        overrideMime: String,
+        forwardMode: ForwardActionMode
+    ) -> Unit,
+    onOpenManager: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var isLoading by remember { mutableStateOf(true) }
+    var matchedRules by remember { mutableStateOf<List<MatchedRuleResult>>(emptyList()) }
+    var nativeHandlers by remember { mutableStateOf<List<NativeHandlerInfo>>(emptyList()) }
+    var installedApps by remember { mutableStateOf<List<InstalledAppInfo>>(emptyList()) }
+
+    var selectedOverrideMime by remember { mutableStateOf("") }
+    var selectedForwardMode by remember { mutableStateOf(ForwardActionMode.KEEP_ORIGINAL) }
+    var showAddAnyAppSheet by remember { mutableStateOf(false) }
+    var rememberWhenAdding by remember { mutableStateOf(true) }
+
+    LaunchedEffect(incoming) {
+        isLoading = true
+        app.repository.ensureDefaultPresetsSeeded()
+        val allRules = app.repository.getAllRulesOnce()
+        val matches = IntentEngine.matchRules(incoming, allRules)
+        matchedRules = matches
+
+        val topRule = matches.firstOrNull()?.ruleWithTargets
+        if (topRule != null) {
+            selectedOverrideMime = topRule.rule.overrideMimeType
+            selectedForwardMode = topRule.rule.forwardModeEnum()
+
+            // Check Auto-Launch
+            if (!bypassAutoLaunch && topRule.rule.autoLaunch && topRule.sortedTargets.isNotEmpty()) {
+                val chosen = topRule.sortedTargets.firstOrNull { it.isDefault }
+                    ?: topRule.sortedTargets.first()
+                val label = app.appScanner.getAppLabel(chosen.packageName)
+                val effMime = chosen.customOverrideMime.ifBlank { topRule.rule.overrideMimeType }
+                val effMode = ForwardActionMode.entries.firstOrNull {
+                    it.name == chosen.customForwardMode
+                } ?: topRule.rule.forwardModeEnum()
+
+                onDispatchAndFinish(
+                    chosen.packageName,
+                    chosen.activityName,
+                    label,
+                    topRule.rule.name,
+                    effMime,
+                    effMode
+                )
+                return@LaunchedEffect
+            }
+        }
+
+        nativeHandlers = app.appScanner.queryNativeHandlersFor(incoming)
+        installedApps = app.appScanner.scanAllVisibleApps()
+        isLoading = false
+    }
+
+    val appLabelMap = remember(installedApps) {
+        installedApps.associate { it.packageName to it.label }
+    }
+
+    val pinnedCandidates = remember(matchedRules) {
+        val seen = LinkedHashSet<String>()
+        val result = mutableListOf<PinnedCandidate>()
+        matchedRules.forEach { matched ->
+            val r = matched.ruleWithTargets.rule
+            matched.ruleWithTargets.sortedTargets.forEach { target ->
+                val key = "${target.packageName}/${target.activityName}"
+                if (seen.add(key)) {
+                    val effMime = target.customOverrideMime.ifBlank { r.overrideMimeType }
+                    val effMode = ForwardActionMode.entries.firstOrNull {
+                        it.name == target.customForwardMode
+                    } ?: r.forwardModeEnum()
+                    result.add(PinnedCandidate(target, r.name, effMime, effMode))
+                }
+            }
+        }
+        result
+    }
+
+    val topMatch = matchedRules.firstOrNull()
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.35f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss
+            ),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 560.dp)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {}
+                ),
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 16.dp)
+            ) {
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "任意打开 · 选择目标应用",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = incoming.displayName,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    IconButton(onClick = onOpenManager) {
+                        Icon(Icons.Filled.Settings, contentDescription = "管理所有规则")
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.testTag("chooser_close_button")
+                    ) {
+                        Icon(Icons.Filled.Close, contentDescription = "关闭")
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Intent Inspector Pills
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    MonoBadge(
+                        text = incoming.actionShortLabel,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    MonoBadge(text = incoming.mimeType)
+                    if (incoming.extension.isNotEmpty()) {
+                        MonoBadge(
+                            text = ".${incoming.extension}",
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                    if (topMatch != null) {
+                        MonoBadge(
+                            text = "命中: ${topMatch.ruleWithTargets.rule.name}",
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Quick MIME override & action override chips
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "强转:",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    listOf(
+                        "" to "原类型",
+                        "text/plain" to "文本",
+                        "image/*" to "图片",
+                        "video/*" to "视频",
+                        "audio/*" to "音频",
+                        "*/*" to "*/*"
+                    ).forEach { (mimeVal, label) ->
+                        FilterChip(
+                            selected = selectedOverrideMime == mimeVal,
+                            onClick = { selectedOverrideMime = mimeVal },
+                            label = { Text(label) }
+                        )
+                    }
+                    FilterChip(
+                        selected = selectedForwardMode == ForwardActionMode.FORCE_SEND,
+                        onClick = {
+                            selectedForwardMode =
+                                if (selectedForwardMode == ForwardActionMode.FORCE_SEND) {
+                                    ForwardActionMode.KEEP_ORIGINAL
+                                } else {
+                                    ForwardActionMode.FORCE_SEND
+                                }
+                        },
+                        label = { Text("以分享模式发送") }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Spacer(modifier = Modifier.height(10.dp))
+
+                if (isLoading) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 160.dp, max = 380.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(bottom = 10.dp)
+                    ) {
+                        if (pinnedCandidates.isNotEmpty()) {
+                            item(key = "pinned_header") {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.PushPin,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = "已添加到此打开方式的应用",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+
+                            items(
+                                pinnedCandidates,
+                                key = { "pinned_${it.target.id}" }
+                            ) { candidate ->
+                                val label = appLabelMap[candidate.target.packageName]
+                                    ?: app.appScanner.getAppLabel(candidate.target.packageName)
+                                val finalMime = selectedOverrideMime.ifBlank { candidate.effectiveOverrideMime }
+                                val finalMode = if (selectedForwardMode != ForwardActionMode.KEEP_ORIGINAL) {
+                                    selectedForwardMode
+                                } else {
+                                    candidate.effectiveForwardMode
+                                }
+
+                                ChooserAppRow(
+                                    packageName = candidate.target.packageName,
+                                    appLabel = label,
+                                    subtitle = buildString {
+                                        append(candidate.ruleName)
+                                        if (candidate.target.activityName.isNotBlank()) {
+                                            append(" · ")
+                                            append(candidate.target.activityName.substringAfterLast('.'))
+                                        }
+                                        if (finalMime.isNotBlank()) {
+                                            append(" · ")
+                                            append(finalMime)
+                                        }
+                                    },
+                                    badgeText = if (candidate.target.isDefault) "首选" else "自定义",
+                                    highlighted = true,
+                                    appScanner = app.appScanner,
+                                    onClick = {
+                                        onDispatchAndFinish(
+                                            candidate.target.packageName,
+                                            candidate.target.activityName,
+                                            label,
+                                            candidate.ruleName,
+                                            finalMime,
+                                            finalMode
+                                        )
+                                    }
+                                )
+                            }
+                        }
+
+                        if (nativeHandlers.isNotEmpty()) {
+                            item(key = "native_header") {
+                                Text(
+                                    text = "系统原生可处理的应用 (${nativeHandlers.size})",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 6.dp)
+                                )
+                            }
+
+                            items(
+                                nativeHandlers,
+                                key = { "native_${it.packageName}_${it.activityName}" }
+                            ) { native ->
+                                ChooserAppRow(
+                                    packageName = native.packageName,
+                                    appLabel = native.appLabel,
+                                    subtitle = native.packageName,
+                                    badgeText = "系统默认支持",
+                                    highlighted = false,
+                                    appScanner = app.appScanner,
+                                    onClick = {
+                                        onDispatchAndFinish(
+                                            native.packageName,
+                                            native.activityName,
+                                            native.appLabel,
+                                            topMatch?.ruleWithTargets?.rule?.name ?: "原生打开",
+                                            selectedOverrideMime,
+                                            selectedForwardMode
+                                        )
+                                    }
+                                )
+                            }
+                        }
+
+                        if (pinnedCandidates.isEmpty() && nativeHandlers.isEmpty()) {
+                            item(key = "no_handlers") {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = "系统未找到原生支持此格式的应用，点击下方按钮立即添加任意应用强行打开！",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(14.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = rememberWhenAdding,
+                            onCheckedChange = { rememberWhenAdding = it }
+                        )
+                        Text(
+                            text = "添加并打开时，永久记住到此打开方式",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.clickable { rememberWhenAdding = !rememberWhenAdding }
+                        )
+                    }
+
+                    Button(
+                        onClick = { showAddAnyAppSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .testTag("chooser_add_any_app_button"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("从全部本机应用中选择任意应用打开")
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAddAnyAppSheet) {
+        AppPickerBottomSheet(
+            title = "选择任意应用打开此内容",
+            subtitle = "即使该应用未声明支持 ${incoming.mimeType}，也会智能兼容转发",
+            installedApps = installedApps,
+            alreadyAddedPackages = pinnedCandidates.map { it.target.packageName }.toSet(),
+            appScanner = app.appScanner,
+            onDismiss = { showAddAnyAppSheet = false },
+            onSelectApp = { pkg, act ->
+                showAddAnyAppSheet = false
+                val label = appLabelMap[pkg] ?: app.appScanner.getAppLabel(pkg)
+                scope.launch {
+                    var ruleLabel = topMatch?.ruleWithTargets?.rule?.name ?: "自定义规则"
+                    if (rememberWhenAdding) {
+                        val existingBest = topMatch?.takeIf { it.score >= 45 }?.ruleWithTargets?.rule
+                        val targetRuleId = if (existingBest != null) {
+                            ruleLabel = existingBest.name
+                            existingBest.id
+                        } else {
+                            // Create a dedicated rule for this extension/scheme/MIME
+                            val newRule = when {
+                                incoming.extension.isNotEmpty() -> OpenRuleEntity(
+                                    name = ".${incoming.extension.uppercase()} 文件",
+                                    matchCategory = MatchCategory.EXTENSION.name,
+                                    matchPattern = incoming.extension,
+                                    sourceAction = "ACTION_VIEW",
+                                    overrideMimeType = selectedOverrideMime,
+                                    forwardActionMode = selectedForwardMode.name,
+                                    iconKey = "file"
+                                )
+                                incoming.host.isNotEmpty() -> OpenRuleEntity(
+                                    name = "${incoming.host} 链接",
+                                    matchCategory = MatchCategory.URL_SCHEME.name,
+                                    matchPattern = incoming.host,
+                                    sourceAction = "ACTION_VIEW",
+                                    overrideMimeType = selectedOverrideMime,
+                                    forwardActionMode = selectedForwardMode.name,
+                                    iconKey = "link"
+                                )
+                                else -> OpenRuleEntity(
+                                    name = "${incoming.mimeType} 打开方式",
+                                    matchCategory = MatchCategory.MIME_TYPE.name,
+                                    matchPattern = incoming.mimeType,
+                                    sourceAction = "ANY",
+                                    overrideMimeType = selectedOverrideMime,
+                                    forwardActionMode = selectedForwardMode.name,
+                                    iconKey = "file"
+                                )
+                            }
+                            ruleLabel = newRule.name
+                            app.repository.createRule(newRule)
+                        }
+
+                        app.repository.addAppToRule(
+                            ruleId = targetRuleId,
+                            packageName = pkg,
+                            activityName = act,
+                            customOverrideMime = selectedOverrideMime,
+                            customForwardMode = if (selectedForwardMode != ForwardActionMode.KEEP_ORIGINAL) {
+                                selectedForwardMode.name
+                            } else ""
+                        )
+                    }
+
+                    onDispatchAndFinish(
+                        pkg,
+                        act,
+                        label,
+                        ruleLabel,
+                        selectedOverrideMime,
+                        selectedForwardMode
+                    )
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ChooserAppRow(
+    packageName: String,
+    appLabel: String,
+    subtitle: String,
+    badgeText: String,
+    highlighted: Boolean,
+    appScanner: com.example.engine.InstalledAppScanner,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (highlighted) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        border = BorderStroke(
+            1.dp,
+            if (highlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+            else MaterialTheme.colorScheme.outlineVariant
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppIconView(
+                packageName = packageName,
+                appLabel = appLabel,
+                appScanner = appScanner,
+                size = 42.dp
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = appLabel,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    MonoBadge(
+                        text = badgeText,
+                        containerColor = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = if (highlighted) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    text = subtitle,
+                    style = MonoTagStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                imageVector = Icons.Filled.OpenInNew,
+                contentDescription = "使用 $appLabel 打开",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}

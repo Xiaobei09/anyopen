@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">任意打开</string>
+    <string name="alias_file_view">任意打开 · 文件</string>
+    <string name="alias_web_link">任意打开 · 链接</string>
+    <string name="alias_share_target">任意打开 · 分享</string>
+    <string name="alias_file_edit">任意打开 · 编辑</string>
+
+    <string name="tab_routes">打开方式</string>
+    <string name="tab_apps">应用库</string>
+    <string name="tab_system">接管与测试</string>
+
+    <string name="action_new_rule">新建打开方式</string>
+    <string name="action_add_app">添加应用</string>
+    <string name="action_test_now">立即测试</string>
+    <string name="action_back">返回</string>
+    <string name="action_close">关闭</string>
+    <string name="action_delete">删除</string>
+    <string name="action_save">保存</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_search">搜索</string>
+    <string name="action_clear">清空</string>
+</resources>
