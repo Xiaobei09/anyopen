@@ -275,6 +275,9 @@ private fun OpenRouterOverlay(
     var nativeHandlers by remember { mutableStateOf<List<NativeHandlerInfo>>(emptyList()) }
     var installedApps by remember { mutableStateOf<List<InstalledAppInfo>>(emptyList()) }
     var isLoadingApps by remember { mutableStateOf(false) }
+    // Labels for pinned candidates are prefetched off the main thread so composing the
+    // chooser rows never performs a PackageManager IPC.
+    var pinnedAppLabels by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     // null = follow the matched rule/target defaults; "" = explicitly keep the original type.
     var selectedOverrideMime by remember { mutableStateOf<String?>(null) }
@@ -291,6 +294,16 @@ private fun OpenRouterOverlay(
         val matches = IntentEngine.matchRules(incoming, allRules)
         matchedRules = matches
 
+        // Resolve every pinned target label before the rows render; the scanner caches
+        // results, so later chooser openings are cheap.
+        val pinnedPackages = matches
+            .flatMap { it.ruleWithTargets.targets }
+            .map { it.packageName }
+            .distinct()
+        pinnedAppLabels = withContext(Dispatchers.IO) {
+            pinnedPackages.associateWith { app.appScanner.getAppLabel(it) }
+        }
+
         val topRule = matches.firstOrNull()?.ruleWithTargets
         if (topRule != null) {
             // Check Auto-Launch
@@ -304,7 +317,7 @@ private fun OpenRouterOverlay(
             ) {
                 val chosen = topRule.sortedTargets.firstOrNull { it.isDefault }
                     ?: topRule.sortedTargets.first()
-                val label = app.appScanner.getAppLabel(chosen.packageName)
+                val label = pinnedAppLabels[chosen.packageName] ?: chosen.packageName
                 val effMime = chosen.effectiveOverrideMime(topRule.rule.overrideMimeType)
                 val effMode = chosen.effectiveForwardMode(topRule.rule.forwardModeEnum())
 
@@ -547,7 +560,8 @@ private fun OpenRouterOverlay(
                                 key = { "pinned_${it.target.id}" }
                             ) { candidate ->
                                 val label = appLabelMap[candidate.target.packageName]
-                                    ?: app.appScanner.getAppLabel(candidate.target.packageName)
+                                    ?: pinnedAppLabels[candidate.target.packageName]
+                                    ?: candidate.target.packageName
                                 val finalMime = selectedOverrideMime ?: candidate.effectiveOverrideMime
                                 val finalMode = selectedForwardMode ?: candidate.effectiveForwardMode
 
