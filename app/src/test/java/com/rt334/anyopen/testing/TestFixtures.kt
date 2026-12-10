@@ -23,6 +23,7 @@ fun rule(
     pattern: String,
     sourceAction: String = "ANY",
     isPreset: Boolean = false,
+    enabled: Boolean = true,
     name: String = "rule-$id",
     targets: List<RuleTargetAppEntity> = emptyList()
 ) = RuleWithTargets(
@@ -32,7 +33,8 @@ fun rule(
         matchCategory = category.name,
         matchPattern = pattern,
         sourceAction = sourceAction,
-        isPreset = isPreset
+        isPreset = isPreset,
+        enabled = enabled
     ),
     targets = targets
 )

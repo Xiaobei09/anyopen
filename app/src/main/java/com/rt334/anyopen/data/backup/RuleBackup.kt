@@ -27,6 +27,7 @@ data class BackupRule(
     val forwardMode: String = ForwardActionMode.KEEP_ORIGINAL.name,
     val autoLaunch: Boolean = false,
     val iconKey: String = "file",
+    val enabled: Boolean = true,
     val targets: List<BackupTarget> = emptyList()
 )
 
@@ -57,6 +58,7 @@ object RuleBackupCodec {
             json.put("forwardMode", rule.forwardActionMode)
             json.put("autoLaunch", rule.autoLaunch)
             json.put("iconKey", rule.iconKey)
+            json.put("enabled", rule.enabled)
 
             val targetArray = JSONArray()
             item.sortedTargets.forEach { target ->
@@ -140,6 +142,7 @@ object RuleBackupCodec {
                 }?.name ?: ForwardActionMode.KEEP_ORIGINAL.name,
                 autoLaunch = entry.optBoolean("autoLaunch", false),
                 iconKey = entry.optString("iconKey").ifBlank { "file" },
+                enabled = entry.optBoolean("enabled", true),
                 targets = normalizedTargets
             )
         }

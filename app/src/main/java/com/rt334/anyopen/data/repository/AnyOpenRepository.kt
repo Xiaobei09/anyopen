@@ -208,7 +208,8 @@ class AnyOpenRepository(
                 forwardActionMode = backup.forwardMode,
                 autoLaunch = backup.autoLaunch,
                 iconKey = backup.iconKey,
-                isPreset = false
+                isPreset = false,
+                enabled = backup.enabled
             )
             val targets = backup.targets.map { target ->
                 RuleTargetAppEntity(

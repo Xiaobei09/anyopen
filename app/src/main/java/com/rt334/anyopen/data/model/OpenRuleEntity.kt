@@ -1,5 +1,6 @@
 package com.rt334.anyopen.data.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -34,6 +35,8 @@ data class OpenRuleEntity(
     val autoLaunch: Boolean = false,
     val iconKey: String = "file",
     val isPreset: Boolean = false,
+    @ColumnInfo(defaultValue = "1")
+    val enabled: Boolean = true,
     val createdAt: Long = System.currentTimeMillis()
 ) {
     fun categoryEnum(): MatchCategory =

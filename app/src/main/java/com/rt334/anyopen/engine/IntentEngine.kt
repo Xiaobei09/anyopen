@@ -195,6 +195,8 @@ object IntentEngine {
 
         for (rwt in allRules) {
             val rule = rwt.rule
+            if (!rule.enabled) continue
+
             // Check source action compatibility
             val actionMatches = when (rule.sourceAction) {
                 "ANY", "" -> true

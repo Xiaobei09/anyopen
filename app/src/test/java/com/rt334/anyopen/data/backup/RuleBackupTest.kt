@@ -25,6 +25,7 @@ class RuleBackupTest {
                 category = MatchCategory.EXTENSION,
                 pattern = "md,markdown",
                 name = "Markdown 笔记",
+                enabled = false,
                 targets = listOf(
                     testTarget(id = 1, ruleId = 1, packageName = "com.example.editor", isDefault = true),
                     testTarget(
@@ -47,6 +48,7 @@ class RuleBackupTest {
         assertEquals("Markdown 笔记", backup.name)
         assertEquals(MatchCategory.EXTENSION.name, backup.category)
         assertEquals("md,markdown", backup.pattern)
+        assertFalse(backup.enabled)
         assertEquals(2, backup.targets.size)
         assertTrue(backup.targets[0].isDefault)
         assertEquals("com.example.editor", backup.targets[0].packageName)
@@ -93,5 +95,6 @@ class RuleBackupTest {
         assertEquals(2, backup.targets.size)
         assertTrue(backup.targets[0].isDefault)
         assertFalse(backup.targets[1].isDefault)
+        assertTrue(backup.enabled)
     }
 }

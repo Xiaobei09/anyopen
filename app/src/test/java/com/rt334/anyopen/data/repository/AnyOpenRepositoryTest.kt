@@ -302,6 +302,35 @@ class AnyOpenRepositoryTest {
         assertTrue(all.all { it.rule.name == "重复导入" && !it.rule.isPreset })
     }
 
+    @Test
+    fun `rule enabled state persists through updates`() = runTest {
+        val ruleId = repository.createRule(customRule("toggle"))
+        val rule = repository.observeRuleById(ruleId).first()!!.rule
+        assertTrue(rule.enabled)
+
+        repository.updateRule(rule.copy(enabled = false))
+        assertFalse(repository.observeRuleById(ruleId).first()!!.rule.enabled)
+
+        repository.updateRule(rule.copy(enabled = true))
+        assertTrue(repository.observeRuleById(ruleId).first()!!.rule.enabled)
+    }
+
+    @Test
+    fun `imported rules keep the disabled state`() = runTest {
+        repository.importRules(
+            listOf(
+                BackupRule(
+                    name = "停用规则",
+                    category = MatchCategory.SHARE_ACTION.name,
+                    pattern = "text/plain",
+                    enabled = false
+                )
+            )
+        )
+
+        assertFalse(repository.getAllRulesOnce().single().rule.enabled)
+    }
+
     private fun historyEntry(index: Int) = OpenHistoryEntity(
         displayName = "entry-$index",
         uriString = "content://docs/$index",

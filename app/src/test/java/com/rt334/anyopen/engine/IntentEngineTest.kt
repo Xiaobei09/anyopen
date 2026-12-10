@@ -235,6 +235,17 @@ class IntentEngineTest {
         assertEquals(listOf(photo), started.clipUris())
     }
 
+    @Test
+    fun `disabled rules never match and enabled ones still do`() {
+        val enabled = rule(1, MatchCategory.EXTENSION, "md")
+        val disabled = rule(2, MatchCategory.EXTENSION, "md", enabled = false)
+
+        val matches = IntentEngine.matchRules(incoming(), listOf(disabled, enabled))
+
+        assertEquals(listOf(1L), matches.map { it.ruleWithTargets.rule.id })
+        assertTrue(IntentEngine.matchRules(incoming(), listOf(disabled)).isEmpty())
+    }
+
     private fun Intent.streamUris(): List<Uri> =
         getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
 
