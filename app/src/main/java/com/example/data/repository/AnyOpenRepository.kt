@@ -8,19 +8,21 @@ import com.example.data.model.OpenRuleEntity
 import com.example.data.model.RuleTargetAppEntity
 import com.example.data.model.RuleWithTargets
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class AnyOpenRepository(private val dao: AnyOpenDao) {
 
     val rulesWithTargets: Flow<List<RuleWithTargets>> = dao.observeRulesWithTargets()
+        .map { it.sortedForDisplay() }
 
     val openHistory: Flow<List<OpenHistoryEntity>> = dao.observeHistory()
 
     fun observeRuleById(ruleId: Long): Flow<RuleWithTargets?> = dao.observeRuleById(ruleId)
 
-    suspend fun getAllRulesOnce(): List<RuleWithTargets> = dao.getAllRulesWithTargetsOnce()
+    suspend fun getAllRulesOnce(): List<RuleWithTargets> =
+        dao.getAllRulesWithTargetsOnce().sortedForDisplay()
 
     suspend fun ensureDefaultPresetsSeeded() {
-        if (dao.getRuleCount() > 0) return
         val now = System.currentTimeMillis()
         val presets = listOf(
             OpenRuleEntity(
@@ -123,7 +125,7 @@ class AnyOpenRepository(private val dao: AnyOpenDao) {
                 createdAt = now - 1000
             )
         )
-        dao.insertRules(presets)
+        dao.insertPresetsIfEmpty(presets)
     }
 
     suspend fun createRule(rule: OpenRuleEntity): Long = dao.insertRule(rule)
@@ -196,4 +198,19 @@ class AnyOpenRepository(private val dao: AnyOpenDao) {
     suspend fun recordOpenHistory(entry: OpenHistoryEntity) = dao.insertHistory(entry)
 
     suspend fun clearHistory() = dao.clearHistory()
+
+    /**
+     * Custom rules are shown newest-first, while presets keep the fixed order they
+     * were seeded in (text, image, video, ... , catch-all).
+     */
+    private fun List<RuleWithTargets>.sortedForDisplay(): List<RuleWithTargets> =
+        sortedWith(
+            Comparator { a, b ->
+                when {
+                    a.rule.isPreset != b.rule.isPreset -> if (a.rule.isPreset) 1 else -1
+                    a.rule.isPreset -> a.rule.createdAt.compareTo(b.rule.createdAt)
+                    else -> b.rule.createdAt.compareTo(a.rule.createdAt)
+                }
+            }
+        )
 }

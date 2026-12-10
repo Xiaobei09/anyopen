@@ -18,11 +18,11 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.AltRoute
+import androidx.compose.material.icons.automirrored.outlined.AltRoute
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AltRoute
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.outlined.AltRoute
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -84,7 +85,7 @@ private data class TopLevelDestination(
 )
 
 private val TopLevelDestinations = listOf(
-    TopLevelDestination(ROUTE_RULES, "打开方式", Icons.Filled.AltRoute, Icons.Outlined.AltRoute),
+    TopLevelDestination(ROUTE_RULES, "打开方式", Icons.AutoMirrored.Filled.AltRoute, Icons.AutoMirrored.Outlined.AltRoute),
     TopLevelDestination(ROUTE_APPS, "应用库", Icons.Filled.Apps, Icons.Outlined.Apps),
     TopLevelDestination(ROUTE_SYSTEM, "接管与测试", Icons.Filled.Tune, Icons.Outlined.Tune)
 )
@@ -154,7 +155,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
         val normalized = if (url.contains("://")) url else "https://$url"
         val testIntent = Intent(context, OpenRouterActivity::class.java).apply {
             action = Intent.ACTION_VIEW
-            data = Uri.parse(normalized)
+            data = normalized.toUri()
             putExtra(OpenRouterActivity.EXTRA_BYPASS_AUTO_LAUNCH, true)
         }
         context.startActivity(testIntent)
@@ -188,7 +189,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                         firstToken.equals("http", ignoreCase = true) -> "http://example.com"
                         else -> "https://example.com"
                     }
-                    data = Uri.parse(sampleUrl)
+                    data = sampleUrl.toUri()
                 }
                 MatchCategory.SHARE_ACTION -> {
                     action = Intent.ACTION_SEND
@@ -199,12 +200,12 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                     action = Intent.ACTION_VIEW
                     val ext = firstToken.removePrefix(".").ifBlank { "txt" }
                     val sampleMime = rule.overrideMimeType.ifBlank { "*/*" }
-                    setDataAndType(Uri.parse("file:///storage/emulated/0/sample_test.$ext"), sampleMime)
+                    setDataAndType("file:///storage/emulated/0/sample_test.$ext".toUri(), sampleMime)
                 }
                 MatchCategory.MIME_TYPE -> {
                     action = Intent.ACTION_VIEW
                     val sampleMime = firstToken.ifBlank { "*/*" }
-                    setDataAndType(Uri.parse("file:///storage/emulated/0/sample_file"), sampleMime)
+                    setDataAndType("file:///storage/emulated/0/sample_file".toUri(), sampleMime)
                 }
             }
         }
@@ -359,7 +360,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                 isScanning = isScanningApps,
                                 rules = rules,
                                 appScanner = viewModel.appScanner,
-                                onRefreshApps = { viewModel.refreshInstalledApps() },
+                                onRefreshApps = { viewModel.refreshInstalledApps(force = true) },
                                 onToggleAppInRule = { ruleId, pkg, included ->
                                     viewModel.togglePackageInRule(ruleId, pkg, included)
                                 },

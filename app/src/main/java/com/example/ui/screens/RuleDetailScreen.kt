@@ -399,8 +399,15 @@ fun RuleDetailScreen(
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         if (target.customOverrideMime.isNotBlank()) {
+                                            val mimeLabel = if (
+                                                target.customOverrideMime == RuleTargetAppEntity.MIME_KEEP_ORIGINAL
+                                            ) {
+                                                "原始类型"
+                                            } else {
+                                                target.customOverrideMime
+                                            }
                                             MonoBadge(
-                                                text = "MIME: ${target.customOverrideMime}",
+                                                text = "MIME: $mimeLabel",
                                                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                                                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                                             )
@@ -528,7 +535,13 @@ private fun TargetOverrideSheet(
     onDismiss: () -> Unit,
     onSave: (overrideMime: String, forwardMode: String) -> Unit
 ) {
-    var mime by remember { mutableStateOf(target.customOverrideMime) }
+    val storedMime = target.customOverrideMime
+    var keepOriginalMime by remember {
+        mutableStateOf(storedMime == RuleTargetAppEntity.MIME_KEEP_ORIGINAL)
+    }
+    var mime by remember {
+        mutableStateOf(if (storedMime == RuleTargetAppEntity.MIME_KEEP_ORIGINAL) "" else storedMime)
+    }
     var mode by remember { mutableStateOf(target.customForwardMode) }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -550,10 +563,44 @@ private fun TargetOverrideSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            Text(text = "专属 MIME", style = MaterialTheme.typography.labelLarge)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                FilterChip(
+                    selected = !keepOriginalMime && mime.isBlank(),
+                    onClick = {
+                        keepOriginalMime = false
+                        mime = ""
+                    },
+                    label = { Text("继承规则") }
+                )
+                FilterChip(
+                    selected = keepOriginalMime,
+                    onClick = {
+                        keepOriginalMime = true
+                        mime = ""
+                    },
+                    label = { Text("保持原类型") }
+                )
+            }
+
             OutlinedTextField(
                 value = mime,
-                onValueChange = { mime = it },
-                label = { Text("专属 MIME 伪装（留空继承规则）") },
+                onValueChange = {
+                    mime = it
+                    if (it.isNotBlank()) keepOriginalMime = false
+                },
+                label = {
+                    Text(
+                        if (keepOriginalMime) {
+                            "当前：保持原始 MIME"
+                        } else {
+                            "专属 MIME 伪装（留空继承规则）"
+                        }
+                    )
+                },
                 placeholder = { Text("例如 text/plain、image/*、*/*") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -592,7 +639,16 @@ private fun TargetOverrideSheet(
                     Text("取消")
                 }
                 Button(
-                    onClick = { onSave(mime, mode) },
+                    onClick = {
+                        onSave(
+                            if (keepOriginalMime) {
+                                RuleTargetAppEntity.MIME_KEEP_ORIGINAL
+                            } else {
+                                mime
+                            },
+                            mode
+                        )
+                    },
                     modifier = Modifier
                         .weight(1.3f)
                         .height(48.dp)

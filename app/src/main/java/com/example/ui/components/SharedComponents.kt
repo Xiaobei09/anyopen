@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Check
@@ -38,12 +39,12 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -137,7 +138,7 @@ fun ruleIconVector(iconKey: String): ImageVector = when (iconKey) {
     "link" -> Icons.Filled.Language
     "archive" -> Icons.Filled.FolderZip
     "share" -> Icons.Filled.Share
-    else -> Icons.Filled.InsertDriveFile
+    else -> Icons.AutoMirrored.Filled.InsertDriveFile
 }
 
 @Composable
@@ -200,6 +201,7 @@ fun AppPickerBottomSheet(
     title: String,
     subtitle: String,
     installedApps: List<InstalledAppInfo>,
+    isLoadingApps: Boolean = false,
     alreadyAddedPackages: Set<String>,
     appScanner: InstalledAppScanner,
     onDismiss: () -> Unit,
@@ -286,7 +288,11 @@ fun AppPickerBottomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "共 ${filteredApps.size} 个可用应用",
+                    text = if (isLoadingApps) {
+                        "正在扫描应用..."
+                    } else {
+                        "共 ${filteredApps.size} 个可用应用"
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -381,6 +387,28 @@ fun AppPickerBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
+                if (isLoadingApps) {
+                    item(key = "loading_apps") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(240.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                CircularProgressIndicator()
+                                Text(
+                                    text = "正在扫描本机应用...",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
                 items(filteredApps, key = { it.packageName }) { app ->
                     val isAdded = app.packageName in alreadyAddedPackages
                     val isExpanded = expandedPkg == app.packageName

@@ -7,10 +7,10 @@ import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.graphics.drawable.Drawable
-import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.os.UserManager
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
@@ -29,11 +29,12 @@ data class InstalledAppInfo(
     val exportedActivities: List<ExportedActivityEntry>
 )
 
-class InstalledAppScanner(private val context: Context) {
+open class InstalledAppScanner(private val context: Context) {
 
     private val iconCache = ConcurrentHashMap<String, Drawable>()
+    private val labelCache = ConcurrentHashMap<String, String>()
 
-    suspend fun scanAllVisibleApps(): List<InstalledAppInfo> = withContext(Dispatchers.IO) {
+    open suspend fun scanAllVisibleApps(): List<InstalledAppInfo> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
         val selfPackage = context.packageName
         val packageMap = LinkedHashMap<String, MutablePackageAccumulator>()
@@ -50,6 +51,7 @@ class InstalledAppScanner(private val context: Context) {
                 } else {
                     false
                 }
+                labelCache[pkg] = appLabel
                 MutablePackageAccumulator(
                     packageName = pkg,
                     label = appLabel,
@@ -98,7 +100,7 @@ class InstalledAppScanner(private val context: Context) {
             "VIDEO" to Intent(Intent.ACTION_VIEW).setType("video/*"),
             "AUDIO" to Intent(Intent.ACTION_VIEW).setType("audio/*"),
             "PDF" to Intent(Intent.ACTION_VIEW).setType("application/pdf"),
-            "LINK" to Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")),
+            "LINK" to Intent(Intent.ACTION_VIEW, "https://example.com".toUri()),
             "SEND" to Intent(Intent.ACTION_SEND).setType("*/*"),
             "SEND_TEXT" to Intent(Intent.ACTION_SEND).setType("text/plain"),
             "SEND_IMAGE" to Intent(Intent.ACTION_SEND).setType("image/*"),
@@ -127,28 +129,31 @@ class InstalledAppScanner(private val context: Context) {
             }
         }
 
-        // 3. Merge all visible installed applications (catches apps visible via <queries> even with custom MIME/schemes)
+        // 3. Merge all visible installed applications (catches apps visible via <queries> even with custom MIME/schemes).
+        // 这里必须用 0（而不是 MATCH_ALL）：MATCH_ALL 只适用于 queryIntentActivities 等查询 API，
+        // 传给 getInstalledApplications 会被 Lint 判为 WrongConstant，且 0 本来就返回全部可见应用。
         val installedApps = runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getInstalledApplications(
-                    PackageManager.ApplicationInfoFlags.of(PackageManager.MATCH_ALL.toLong())
-                )
+                pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
             } else {
                 @Suppress("DEPRECATION")
-                pm.getInstalledApplications(PackageManager.MATCH_ALL)
+                pm.getInstalledApplications(0)
             }
         }.getOrElse { emptyList() }
 
         for (appInfo in installedApps) {
             val pkg = appInfo.packageName ?: continue
             if (pkg == selfPackage || !appInfo.enabled) continue
-            val hasLaunch = pm.getLaunchIntentForPackage(pkg) != null
-            if (hasLaunch || packageMap.containsKey(pkg)) {
+            val existing = packageMap[pkg]
+            if (existing == null) {
+                val launchIntent = pm.getLaunchIntentForPackage(pkg) ?: continue
                 val acc = getOrCreateAcc(pkg, appInfo)
-                if (acc.launcherActivity.isEmpty() && hasLaunch) {
-                    pm.getLaunchIntentForPackage(pkg)?.component?.className?.let {
-                        acc.launcherActivity = it
-                    }
+                if (acc.launcherActivity.isEmpty()) {
+                    acc.launcherActivity = launchIntent.component?.className.orEmpty()
+                }
+            } else if (existing.launcherActivity.isEmpty()) {
+                pm.getLaunchIntentForPackage(pkg)?.component?.className?.let {
+                    existing.launcherActivity = it
                 }
             }
         }
@@ -208,11 +213,16 @@ class InstalledAppScanner(private val context: Context) {
     }
 
     fun getAppLabel(packageName: String): String {
-        return runCatching {
+        labelCache[packageName]?.let { return it }
+        val label = runCatching {
             val pm = context.packageManager
             val appInfo = getAppInfoCompat(pm, packageName)
             pm.getApplicationLabel(appInfo).toString()
-        }.getOrDefault(packageName)
+        }.getOrNull()
+        if (label != null) {
+            labelCache[packageName] = label
+        }
+        return label ?: packageName
     }
 
     private fun getAppInfoCompat(pm: PackageManager, packageName: String): ApplicationInfo {

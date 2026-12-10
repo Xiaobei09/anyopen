@@ -66,7 +66,26 @@ data class RuleTargetAppEntity(
     val isDefault: Boolean = false,
     val sortOrder: Int = 0,
     val addedAt: Long = System.currentTimeMillis()
-)
+) {
+    /**
+     * Resolves the MIME actually forwarded to this target:
+     * - [MIME_KEEP_ORIGINAL] explicitly keeps the incoming type,
+     * - empty inherits the parent rule's override,
+     * - anything else is a concrete override.
+     */
+    fun effectiveOverrideMime(ruleOverrideMime: String): String = when (customOverrideMime) {
+        MIME_KEEP_ORIGINAL -> ""
+        "" -> ruleOverrideMime
+        else -> customOverrideMime
+    }
+
+    fun effectiveForwardMode(ruleMode: ForwardActionMode): ForwardActionMode =
+        ForwardActionMode.entries.firstOrNull { it.name == customForwardMode } ?: ruleMode
+
+    companion object {
+        const val MIME_KEEP_ORIGINAL = "__anyopen_keep_original__"
+    }
+}
 
 data class RuleWithTargets(
     @Embedded val rule: OpenRuleEntity,

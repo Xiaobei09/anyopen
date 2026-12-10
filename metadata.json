@@ -1,6 +1,0 @@
-{
-  "name": "任意打开",
-  "description": "将任何已安装应用添加到任意文件格式、网页链接、自定义协议与系统分享打开方式",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

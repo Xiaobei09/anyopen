@@ -34,6 +34,18 @@ interface AnyOpenDao {
     @Query("SELECT COUNT(*) FROM open_rules")
     suspend fun getRuleCount(): Int
 
+    /**
+     * Seeds presets only when the table is empty. The count check and the insert run
+     * inside one transaction so the Application and OpenRouterActivity can call this
+     * concurrently without inserting duplicate presets.
+     */
+    @Transaction
+    suspend fun insertPresetsIfEmpty(presets: List<OpenRuleEntity>): Boolean {
+        if (getRuleCount() > 0) return false
+        insertRules(presets)
+        return true
+    }
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRule(rule: OpenRuleEntity): Long
 

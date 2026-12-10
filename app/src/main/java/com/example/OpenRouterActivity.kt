@@ -31,9 +31,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
@@ -77,7 +77,10 @@ import com.example.ui.components.AppPickerBottomSheet
 import com.example.ui.components.MonoBadge
 import com.example.ui.theme.AnyOpenTheme
 import com.example.ui.theme.MonoTagStyle
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class OpenRouterActivity : ComponentActivity() {
 
@@ -85,41 +88,99 @@ class OpenRouterActivity : ComponentActivity() {
         const val EXTRA_BYPASS_AUTO_LAUNCH = "com.example.EXTRA_BYPASS_AUTO_LAUNCH"
     }
 
+    // Hoisted state so a second open request delivered via onNewIntent refreshes the
+    // chooser instead of leaving the previous file on screen.
+    private val incomingState = mutableStateOf<IncomingIntentInfo?>(null)
+    private val bypassAutoLaunchState = mutableStateOf(false)
+    private val requestIdState = mutableStateOf(0L)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        handleIntent(intent)
 
         val app = application as AnyOpenApplication
-        val incoming = IntentEngine.parseIncomingIntent(this, intent)
-        val bypassAutoLaunch = intent.getBooleanExtra(EXTRA_BYPASS_AUTO_LAUNCH, false)
 
         setContent {
             AnyOpenTheme {
-                OpenRouterOverlay(
-                    incoming = incoming,
-                    app = app,
-                    bypassAutoLaunch = bypassAutoLaunch,
-                    onDispatchAndFinish = { pkg, act, appLabel, ruleName, overrideMime, forwardMode ->
-                        dispatchAndClose(
-                            incoming = incoming,
-                            targetPackage = pkg,
-                            targetActivity = act,
-                            targetAppLabel = appLabel,
-                            matchedRuleName = ruleName,
-                            overrideMime = overrideMime,
-                            forwardMode = forwardMode
-                        )
-                    },
-                    onOpenManager = {
-                        startActivity(
-                            Intent(this, MainActivity::class.java).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                        )
-                        finish()
-                    },
-                    onDismiss = { finish() }
-                )
+                val incoming = incomingState.value
+                if (incoming != null) {
+                    OpenRouterOverlay(
+                        incoming = incoming,
+                        requestId = requestIdState.value,
+                        app = app,
+                        bypassAutoLaunch = bypassAutoLaunchState.value,
+                        onDispatchAndFinish = { pkg, act, appLabel, ruleName, overrideMime, forwardMode ->
+                            dispatchAndClose(
+                                incoming = incoming,
+                                targetPackage = pkg,
+                                targetActivity = act,
+                                targetAppLabel = appLabel,
+                                matchedRuleName = ruleName,
+                                overrideMime = overrideMime,
+                                forwardMode = forwardMode
+                            )
+                        },
+                        onOpenManager = {
+                            startActivity(
+                                Intent(this, MainActivity::class.java).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                            )
+                            finish()
+                        },
+                        onDismiss = { finish() }
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent) {
+        val requestId = requestIdState.value + 1
+        requestIdState.value = requestId
+        bypassAutoLaunchState.value =
+            intent.getBooleanExtra(EXTRA_BYPASS_AUTO_LAUNCH, false)
+        // Hide the previous request while the new one is parsed off the main thread:
+        // resolving a DISPLAY_NAME from a content provider can block on a remote app.
+        incomingState.value = null
+
+        val intentCopy = Intent(intent)
+        lifecycleScope.launch {
+            val parsed = try {
+                withContext(Dispatchers.IO) {
+                    IntentEngine.parseIncomingIntent(this@OpenRouterActivity, intentCopy)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            if (requestIdState.value != requestId) return@launch
+            if (parsed != null) {
+                incomingState.value = parsed
+            } else {
+                Toast.makeText(
+                    this@OpenRouterActivity,
+                    "无法读取此内容",
+                    Toast.LENGTH_SHORT
+                ).show()
+                finish()
             }
         }
     }
@@ -132,7 +193,7 @@ class OpenRouterActivity : ComponentActivity() {
         matchedRuleName: String,
         overrideMime: String,
         forwardMode: ForwardActionMode
-    ) {
+    ): Boolean {
         val app = application as AnyOpenApplication
         val result = IntentEngine.dispatchToApp(
             context = this,
@@ -143,19 +204,23 @@ class OpenRouterActivity : ComponentActivity() {
             forwardMode = forwardMode
         )
 
-        lifecycleScope.launch {
-            app.repository.recordOpenHistory(
-                OpenHistoryEntity(
-                    displayName = incoming.displayName,
-                    uriString = incoming.uriPreview,
-                    mimeType = incoming.mimeType,
-                    sourceAction = incoming.actionShortLabel,
-                    targetPackageName = targetPackage,
-                    targetAppName = targetAppLabel,
-                    matchedRuleName = matchedRuleName,
-                    overrideMimeUsed = if (overrideMime.isNotBlank()) overrideMime else result.effectiveMime
+        if (result.success) {
+            // Use the process-lifetime scope: this Activity finishes immediately after a
+            // successful dispatch, which would cancel lifecycleScope before the insert.
+            app.applicationScope.launch {
+                app.repository.recordOpenHistory(
+                    OpenHistoryEntity(
+                        displayName = incoming.displayName,
+                        uriString = incoming.uriPreview,
+                        mimeType = incoming.mimeType,
+                        sourceAction = incoming.actionShortLabel,
+                        targetPackageName = targetPackage,
+                        targetAppName = targetAppLabel,
+                        matchedRuleName = matchedRuleName,
+                        overrideMimeUsed = if (overrideMime.isNotBlank()) overrideMime else result.effectiveMime
+                    )
                 )
-            )
+            }
         }
 
         if (!result.success || result.message.contains("兼容") || result.message.contains("直接启动")) {
@@ -164,6 +229,7 @@ class OpenRouterActivity : ComponentActivity() {
         if (result.success) {
             finish()
         }
+        return result.success
     }
 }
 
@@ -177,6 +243,7 @@ private data class PinnedCandidate(
 @Composable
 private fun OpenRouterOverlay(
     incoming: IncomingIntentInfo,
+    requestId: Long,
     app: AnyOpenApplication,
     bypassAutoLaunch: Boolean,
     onDispatchAndFinish: (
@@ -186,7 +253,7 @@ private fun OpenRouterOverlay(
         ruleName: String,
         overrideMime: String,
         forwardMode: ForwardActionMode
-    ) -> Unit,
+    ) -> Boolean,
     onOpenManager: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -195,14 +262,18 @@ private fun OpenRouterOverlay(
     var matchedRules by remember { mutableStateOf<List<MatchedRuleResult>>(emptyList()) }
     var nativeHandlers by remember { mutableStateOf<List<NativeHandlerInfo>>(emptyList()) }
     var installedApps by remember { mutableStateOf<List<InstalledAppInfo>>(emptyList()) }
+    var isLoadingApps by remember { mutableStateOf(false) }
 
-    var selectedOverrideMime by remember { mutableStateOf("") }
-    var selectedForwardMode by remember { mutableStateOf(ForwardActionMode.KEEP_ORIGINAL) }
+    // null = follow the matched rule/target defaults; "" = explicitly keep the original type.
+    var selectedOverrideMime by remember { mutableStateOf<String?>(null) }
+    var selectedForwardMode by remember { mutableStateOf<ForwardActionMode?>(null) }
     var showAddAnyAppSheet by remember { mutableStateOf(false) }
     var rememberWhenAdding by remember { mutableStateOf(true) }
 
-    LaunchedEffect(incoming) {
+    LaunchedEffect(requestId, incoming) {
         isLoading = true
+        selectedOverrideMime = null
+        selectedForwardMode = null
         app.repository.ensureDefaultPresetsSeeded()
         val allRules = app.repository.getAllRulesOnce()
         val matches = IntentEngine.matchRules(incoming, allRules)
@@ -210,20 +281,15 @@ private fun OpenRouterOverlay(
 
         val topRule = matches.firstOrNull()?.ruleWithTargets
         if (topRule != null) {
-            selectedOverrideMime = topRule.rule.overrideMimeType
-            selectedForwardMode = topRule.rule.forwardModeEnum()
-
             // Check Auto-Launch
             if (!bypassAutoLaunch && topRule.rule.autoLaunch && topRule.sortedTargets.isNotEmpty()) {
                 val chosen = topRule.sortedTargets.firstOrNull { it.isDefault }
                     ?: topRule.sortedTargets.first()
                 val label = app.appScanner.getAppLabel(chosen.packageName)
-                val effMime = chosen.customOverrideMime.ifBlank { topRule.rule.overrideMimeType }
-                val effMode = ForwardActionMode.entries.firstOrNull {
-                    it.name == chosen.customForwardMode
-                } ?: topRule.rule.forwardModeEnum()
+                val effMime = chosen.effectiveOverrideMime(topRule.rule.overrideMimeType)
+                val effMode = chosen.effectiveForwardMode(topRule.rule.forwardModeEnum())
 
-                onDispatchAndFinish(
+                val handled = onDispatchAndFinish(
                     chosen.packageName,
                     chosen.activityName,
                     label,
@@ -231,13 +297,25 @@ private fun OpenRouterOverlay(
                     effMime,
                     effMode
                 )
-                return@LaunchedEffect
+                // If auto-launch failed, fall through and show the chooser instead of
+                // leaving the loading spinner running forever.
+                if (handled) return@LaunchedEffect
             }
         }
 
         nativeHandlers = app.appScanner.queryNativeHandlersFor(incoming)
-        installedApps = app.appScanner.scanAllVisibleApps()
         isLoading = false
+    }
+
+    // The full installed-app list is only needed by the "pick any app" sheet, so keep
+    // it off the chooser's critical path and scan lazily when that sheet is opened.
+    LaunchedEffect(showAddAnyAppSheet) {
+        if (showAddAnyAppSheet && installedApps.isEmpty()) {
+            isLoadingApps = true
+            installedApps = runCatching { app.appScanner.scanAllVisibleApps() }
+                .getOrDefault(installedApps)
+            isLoadingApps = false
+        }
     }
 
     val appLabelMap = remember(installedApps) {
@@ -252,10 +330,8 @@ private fun OpenRouterOverlay(
             matched.ruleWithTargets.sortedTargets.forEach { target ->
                 val key = "${target.packageName}/${target.activityName}"
                 if (seen.add(key)) {
-                    val effMime = target.customOverrideMime.ifBlank { r.overrideMimeType }
-                    val effMode = ForwardActionMode.entries.firstOrNull {
-                        it.name == target.customForwardMode
-                    } ?: r.forwardModeEnum()
+                    val effMime = target.effectiveOverrideMime(r.overrideMimeType)
+                    val effMode = target.effectiveForwardMode(r.forwardModeEnum())
                     result.add(PinnedCandidate(target, r.name, effMime, effMode))
                 }
             }
@@ -264,6 +340,11 @@ private fun OpenRouterOverlay(
     }
 
     val topMatch = matchedRules.firstOrNull()
+    val defaultOverrideMime = topMatch?.ruleWithTargets?.rule?.overrideMimeType.orEmpty()
+    val defaultForwardMode = topMatch?.ruleWithTargets?.rule?.forwardModeEnum()
+        ?: ForwardActionMode.KEEP_ORIGINAL
+    val effectiveOverrideMime = selectedOverrideMime ?: defaultOverrideMime
+    val effectiveForwardMode = selectedForwardMode ?: defaultForwardMode
 
     Box(
         modifier = Modifier
@@ -382,16 +463,16 @@ private fun OpenRouterOverlay(
                         "*/*" to "*/*"
                     ).forEach { (mimeVal, label) ->
                         FilterChip(
-                            selected = selectedOverrideMime == mimeVal,
+                            selected = effectiveOverrideMime == mimeVal,
                             onClick = { selectedOverrideMime = mimeVal },
                             label = { Text(label) }
                         )
                     }
                     FilterChip(
-                        selected = selectedForwardMode == ForwardActionMode.FORCE_SEND,
+                        selected = effectiveForwardMode == ForwardActionMode.FORCE_SEND,
                         onClick = {
                             selectedForwardMode =
-                                if (selectedForwardMode == ForwardActionMode.FORCE_SEND) {
+                                if (effectiveForwardMode == ForwardActionMode.FORCE_SEND) {
                                     ForwardActionMode.KEEP_ORIGINAL
                                 } else {
                                     ForwardActionMode.FORCE_SEND
@@ -448,12 +529,8 @@ private fun OpenRouterOverlay(
                             ) { candidate ->
                                 val label = appLabelMap[candidate.target.packageName]
                                     ?: app.appScanner.getAppLabel(candidate.target.packageName)
-                                val finalMime = selectedOverrideMime.ifBlank { candidate.effectiveOverrideMime }
-                                val finalMode = if (selectedForwardMode != ForwardActionMode.KEEP_ORIGINAL) {
-                                    selectedForwardMode
-                                } else {
-                                    candidate.effectiveForwardMode
-                                }
+                                val finalMime = selectedOverrideMime ?: candidate.effectiveOverrideMime
+                                val finalMode = selectedForwardMode ?: candidate.effectiveForwardMode
 
                                 ChooserAppRow(
                                     packageName = candidate.target.packageName,
@@ -513,8 +590,8 @@ private fun OpenRouterOverlay(
                                             native.activityName,
                                             native.appLabel,
                                             topMatch?.ruleWithTargets?.rule?.name ?: "原生打开",
-                                            selectedOverrideMime,
-                                            selectedForwardMode
+                                            effectiveOverrideMime,
+                                            effectiveForwardMode
                                         )
                                     }
                                 )
@@ -558,7 +635,10 @@ private fun OpenRouterOverlay(
                     }
 
                     Button(
-                        onClick = { showAddAnyAppSheet = true },
+                        onClick = {
+                            if (installedApps.isEmpty()) isLoadingApps = true
+                            showAddAnyAppSheet = true
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp)
@@ -579,6 +659,7 @@ private fun OpenRouterOverlay(
             title = "选择任意应用打开此内容",
             subtitle = "即使该应用未声明支持 ${incoming.mimeType}，也会智能兼容转发",
             installedApps = installedApps,
+            isLoadingApps = isLoadingApps,
             alreadyAddedPackages = pinnedCandidates.map { it.target.packageName }.toSet(),
             appScanner = app.appScanner,
             onDismiss = { showAddAnyAppSheet = false },
@@ -600,8 +681,8 @@ private fun OpenRouterOverlay(
                                     matchCategory = MatchCategory.EXTENSION.name,
                                     matchPattern = incoming.extension,
                                     sourceAction = "ACTION_VIEW",
-                                    overrideMimeType = selectedOverrideMime,
-                                    forwardActionMode = selectedForwardMode.name,
+                                    overrideMimeType = effectiveOverrideMime,
+                                    forwardActionMode = effectiveForwardMode.name,
                                     iconKey = "file"
                                 )
                                 incoming.host.isNotEmpty() -> OpenRuleEntity(
@@ -609,8 +690,8 @@ private fun OpenRouterOverlay(
                                     matchCategory = MatchCategory.URL_SCHEME.name,
                                     matchPattern = incoming.host,
                                     sourceAction = "ACTION_VIEW",
-                                    overrideMimeType = selectedOverrideMime,
-                                    forwardActionMode = selectedForwardMode.name,
+                                    overrideMimeType = effectiveOverrideMime,
+                                    forwardActionMode = effectiveForwardMode.name,
                                     iconKey = "link"
                                 )
                                 else -> OpenRuleEntity(
@@ -618,8 +699,8 @@ private fun OpenRouterOverlay(
                                     matchCategory = MatchCategory.MIME_TYPE.name,
                                     matchPattern = incoming.mimeType,
                                     sourceAction = "ANY",
-                                    overrideMimeType = selectedOverrideMime,
-                                    forwardActionMode = selectedForwardMode.name,
+                                    overrideMimeType = effectiveOverrideMime,
+                                    forwardActionMode = effectiveForwardMode.name,
                                     iconKey = "file"
                                 )
                             }
@@ -631,10 +712,14 @@ private fun OpenRouterOverlay(
                             ruleId = targetRuleId,
                             packageName = pkg,
                             activityName = act,
-                            customOverrideMime = selectedOverrideMime,
-                            customForwardMode = if (selectedForwardMode != ForwardActionMode.KEEP_ORIGINAL) {
-                                selectedForwardMode.name
-                            } else ""
+                            // Persist only choices the user made in the chooser; when nothing
+                            // was selected the target keeps inheriting the rule defaults.
+                            customOverrideMime = when (val mime = selectedOverrideMime) {
+                                null -> ""
+                                "" -> RuleTargetAppEntity.MIME_KEEP_ORIGINAL
+                                else -> mime
+                            },
+                            customForwardMode = selectedForwardMode?.name.orEmpty()
                         )
                     }
 
@@ -643,8 +728,8 @@ private fun OpenRouterOverlay(
                         act,
                         label,
                         ruleLabel,
-                        selectedOverrideMime,
-                        selectedForwardMode
+                        effectiveOverrideMime,
+                        effectiveForwardMode
                     )
                 }
             }
@@ -719,7 +804,7 @@ private fun ChooserAppRow(
                 )
             }
             Icon(
-                imageVector = Icons.Filled.OpenInNew,
+                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                 contentDescription = "使用 $appLabel 打开",
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp)

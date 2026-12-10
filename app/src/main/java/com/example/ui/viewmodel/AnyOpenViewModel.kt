@@ -14,6 +14,7 @@ import com.example.engine.InstalledAppInfo
 import com.example.engine.InstalledAppScanner
 import com.example.engine.SystemAliasManager
 import com.example.engine.SystemEntryAlias
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -51,17 +52,37 @@ class AnyOpenViewModel(
     private val _aliasStates = MutableStateFlow(aliasManager.getAllStates())
     val aliasStates: StateFlow<Map<SystemEntryAlias, Boolean>> = _aliasStates.asStateFlow()
 
+    private var scanJob: Job? = null
+    private var lastScanAt = 0L
+
     init {
-        refreshInstalledApps()
+        refreshInstalledApps(force = true)
     }
 
     fun observeRuleById(ruleId: Long): Flow<RuleWithTargets?> = repository.observeRuleById(ruleId)
 
-    fun refreshInstalledApps() {
-        viewModelScope.launch {
+    /**
+     * Scans installed apps at most once per [SCAN_CACHE_TTL_MS]. The Activity calls this
+     * on every resume; the explicit refresh button passes [force] = true.
+     */
+    fun refreshInstalledApps(force: Boolean = false) {
+        if (scanJob?.isActive == true) return
+        if (!force && lastScanAt != 0L &&
+            System.currentTimeMillis() - lastScanAt < SCAN_CACHE_TTL_MS
+        ) {
+            return
+        }
+        scanJob = viewModelScope.launch {
             _isScanningApps.value = true
-            _installedApps.value = appScanner.scanAllVisibleApps()
-            _isScanningApps.value = false
+            try {
+                val scanned = runCatching { appScanner.scanAllVisibleApps() }.getOrNull()
+                if (scanned != null) {
+                    _installedApps.value = scanned
+                    lastScanAt = System.currentTimeMillis()
+                }
+            } finally {
+                _isScanningApps.value = false
+            }
         }
     }
 
@@ -183,5 +204,9 @@ class AnyOpenViewModel(
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             return AnyOpenViewModel(repository, appScanner, aliasManager) as T
         }
+    }
+
+    companion object {
+        private const val SCAN_CACHE_TTL_MS = 30_000L
     }
 }

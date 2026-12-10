@@ -26,14 +26,51 @@
 - **架构与持久化**：MVVM + Repository + Room (KSP) + Kotlin Coroutines & Flow
 - **最低系统版本**：Android 7.0 (API 24) / Target SDK 36
 
+## 项目结构
+
+```
+app/src/main/java/com/example/
+├── AnyOpenApplication.kt        # 进程级依赖与 applicationScope
+├── MainActivity.kt              # Compose 导航（打开方式 / 应用库 / 接管与测试）
+├── OpenRouterActivity.kt        # 半透明打开方式选择器
+├── data/
+│   ├── local/                   # Room 数据库、DAO（含原子化预设种子）
+│   ├── model/                   # 规则、规则目标、打开历史实体
+│   └── repository/              # 规则/历史读写与展示排序
+├── engine/
+│   ├── InstalledAppScanner.kt   # 应用、图标、导出 Activity 扫描（带缓存）
+│   ├── IntentEngine.kt          # Intent 解析、规则打分、分级转发
+│   └── SystemAliasManager.kt    # 4 个系统入口 alias 开关
+└── ui/
+    ├── components/              # 应用选择器、规则编辑器等共享组件
+    ├── screens/                 # 打开方式 / 应用库 / 规则详情 / 系统设置
+    ├── theme/                   # Material 3 主题、字体、配色
+    └── viewmodel/               # 状态、扫描节流与业务操作
+app/src/test/java/com/example/
+├── data/repository/AnyOpenRepositoryTest.kt  # 预设种子 / 展示排序 / 并发回归测试
+├── engine/IntentEngineTest.kt                # 规则匹配 / Intent 解析的 Robolectric 测试
+└── ui/viewmodel/AnyOpenViewModelTest.kt      # 应用扫描缓存与失败重试测试
+```
+
 ## 本地构建
 
+前置条件：JDK 17+、Android SDK Platform 36.1。
+
 ```bash
-# 克隆仓库后直接构建 Debug APK
+# Debug APK（使用标准 Android debug keystore，开箱即可构建）
 ./gradlew :app:assembleDebug
 
 # 运行本地单元测试
 ./gradlew :app:testDebugUnitTest
+```
+
+Release 构建需要提供签名信息：
+
+```bash
+export KEYSTORE_PATH=/path/to/upload-key.jks
+export STORE_PASSWORD=...
+export KEY_PASSWORD=...
+./gradlew :app:assembleRelease
 ```
 
 ## 开源协议

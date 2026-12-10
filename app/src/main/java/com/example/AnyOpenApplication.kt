@@ -12,7 +12,11 @@ import kotlinx.coroutines.launch
 
 class AnyOpenApplication : Application() {
 
-    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /**
+     * Process-lifetime scope for writes that must survive an Activity being finished
+     * (for example, recording open history right after dispatching an intent).
+     */
+    val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     lateinit var database: AnyOpenDatabase
         private set
@@ -30,7 +34,7 @@ class AnyOpenApplication : Application() {
         appScanner = InstalledAppScanner(this)
         aliasManager = SystemAliasManager(this)
 
-        appScope.launch {
+        applicationScope.launch {
             repository.ensureDefaultPresetsSeeded()
         }
     }

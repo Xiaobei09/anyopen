@@ -70,12 +70,24 @@ object IntentEngine {
             intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM) ?: emptyList()
         }
 
-        val clipUri = intent.clipData?.let { clip ->
-            if (clip.itemCount > 0) clip.getItemAt(0).uri else null
+        // Some share sheets publish files only through ClipData (no EXTRA_STREAM),
+        // so collect every item instead of looking at the first one.
+        val clipUris = buildList {
+            intent.clipData?.let { clip ->
+                for (index in 0 until clip.itemCount) {
+                    clip.getItemAt(index).uri?.let(::add)
+                }
+            }
+        }
+        val clipText = intent.clipData?.let { clip ->
+            (0 until clip.itemCount)
+                .firstNotNullOfOrNull { clip.getItemAt(it).text }
+                ?.toString()
         }
 
-        val primaryUri = intent.data ?: extraStream ?: extraStreams.firstOrNull() ?: clipUri
-        val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
+        val primaryUri = intent.data ?: extraStream ?: extraStreams.firstOrNull()
+            ?: clipUris.firstOrNull()
+        val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT) ?: clipText
         val sharedSubject = intent.getStringExtra(Intent.EXTRA_SUBJECT)
 
         val scheme = primaryUri?.scheme?.lowercase().orEmpty()
@@ -95,10 +107,14 @@ object IntentEngine {
                 else -> "*/*"
             }
 
+        val allUris = (
+            listOfNotNull(primaryUri) + extraStreams + listOfNotNull(extraStream) + clipUris
+            ).distinct()
+
         return IncomingIntentInfo(
             action = action,
             primaryUri = primaryUri,
-            extraUris = extraStreams,
+            extraUris = allUris,
             sharedText = sharedText,
             sharedSubject = sharedSubject,
             displayName = displayName,
@@ -401,7 +417,9 @@ object IntentEngine {
 
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            if (action == Intent.ACTION_EDIT) {
+                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }
 
             when (action) {
                 Intent.ACTION_SEND -> {
