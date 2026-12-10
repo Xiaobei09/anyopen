@@ -3,6 +3,7 @@ package com.rt334.anyopen
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.webkit.MimeTypeMap
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -49,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,6 +65,7 @@ import com.rt334.anyopen.data.model.MatchCategory
 import com.rt334.anyopen.data.model.OpenRuleEntity
 import com.rt334.anyopen.data.model.RuleWithTargets
 import com.rt334.anyopen.engine.InstalledAppInfo
+import com.rt334.anyopen.engine.TestIntentSamples
 import com.rt334.anyopen.ui.components.AppPickerBottomSheet
 import com.rt334.anyopen.ui.components.RuleEditorSheet
 import com.rt334.anyopen.ui.screens.AppsLibraryScreen
@@ -71,6 +74,7 @@ import com.rt334.anyopen.ui.screens.RuleDetailScreen
 import com.rt334.anyopen.ui.screens.SystemAndHistoryScreen
 import com.rt334.anyopen.ui.theme.AnyOpenTheme
 import com.rt334.anyopen.ui.viewmodel.AnyOpenViewModel
+import java.io.File
 
 private const val ROUTE_RULES = "routes"
 private const val ROUTE_APPS = "apps"
@@ -152,7 +156,8 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
     }
 
     fun launchUrlTest(url: String) {
-        val normalized = if (url.contains("://")) url else "https://$url"
+        val normalized = TestIntentSamples.normalizeUrlInput(url)
+        if (normalized.isEmpty()) return
         val testIntent = Intent(context, OpenRouterActivity::class.java).apply {
             action = Intent.ACTION_VIEW
             data = normalized.toUri()
@@ -171,6 +176,21 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
         context.startActivity(testIntent)
     }
 
+    fun ruleSampleFileUri(extension: String): Uri {
+        val safeExtension = extension.lowercase()
+            .filter { it.isLetterOrDigit() }
+            .take(10)
+            .ifBlank { "txt" }
+        val directory = File(context.cacheDir, "rule-samples").apply { mkdirs() }
+        val file = File(directory, "sample_test.$safeExtension")
+        file.writeText("AnyOpen 规则测试样例\n")
+        return FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+    }
+
     fun launchRuleSampleTest(rule: OpenRuleEntity) {
         val firstToken = rule.matchPattern
             .split(",", ";", " ")
@@ -183,13 +203,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
             when (rule.categoryEnum()) {
                 MatchCategory.URL_SCHEME -> {
                     action = Intent.ACTION_VIEW
-                    val sampleUrl = when {
-                        firstToken.contains("://") -> firstToken
-                        firstToken.contains(".") -> "https://$firstToken"
-                        firstToken.equals("http", ignoreCase = true) -> "http://example.com"
-                        else -> "https://example.com"
-                    }
-                    data = sampleUrl.toUri()
+                    data = TestIntentSamples.sampleUrlForScheme(firstToken).toUri()
                 }
                 MatchCategory.SHARE_ACTION -> {
                     action = Intent.ACTION_SEND
@@ -199,13 +213,20 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                 MatchCategory.EXTENSION -> {
                     action = Intent.ACTION_VIEW
                     val ext = firstToken.removePrefix(".").ifBlank { "txt" }
-                    val sampleMime = rule.overrideMimeType.ifBlank { "*/*" }
-                    setDataAndType("file:///storage/emulated/0/sample_test.$ext".toUri(), sampleMime)
+                    val sampleMime = rule.overrideMimeType.ifBlank {
+                        MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
+                    }
+                    setDataAndType(ruleSampleFileUri(ext), sampleMime)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 MatchCategory.MIME_TYPE -> {
                     action = Intent.ACTION_VIEW
                     val sampleMime = firstToken.ifBlank { "*/*" }
-                    setDataAndType("file:///storage/emulated/0/sample_file".toUri(), sampleMime)
+                    setDataAndType(
+                        ruleSampleFileUri(TestIntentSamples.sampleExtensionForMime(sampleMime)),
+                        sampleMime
+                    )
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
             }
         }
