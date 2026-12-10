@@ -204,6 +204,21 @@ open class InstalledAppScanner(private val context: Context) {
             .sortedWith(compareBy<InstalledAppInfo> { it.isSystemApp }.thenBy { it.label.lowercase() })
     }
 
+    /**
+     * Drops cached icons/labels after an install, update, uninstall or locale
+     * change. Without this, a renamed app keeps its old label until the process
+     * is restarted.
+     */
+    fun invalidateCache(packageName: String? = null) {
+        if (packageName == null) {
+            iconCache.clear()
+            labelCache.clear()
+        } else {
+            iconCache.remove(packageName)
+            labelCache.remove(packageName)
+        }
+    }
+
     fun getAppIcon(packageName: String): Drawable? {
         iconCache[packageName]?.let { return it }
         return runCatching {

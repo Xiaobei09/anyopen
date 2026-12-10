@@ -9,6 +9,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,14 +37,27 @@ class InstalledAppScannerTest {
         )
     }
 
-    private fun installTestPackage(context: Context) {
+    @Test
+    fun `invalidate cache refreshes a renamed app label`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        installTestPackage(context, label = "Old Label")
+        val scanner = InstalledAppScanner(context)
+        assertEquals("Old Label", scanner.getAppLabel(PACKAGE))
+
+        installTestPackage(context, label = "New Label")
+        scanner.invalidateCache(PACKAGE)
+
+        assertEquals("New Label", scanner.getAppLabel(PACKAGE))
+    }
+
+    private fun installTestPackage(context: Context, label: String = "Test Target") {
         val packageManager = context.packageManager
         val shadowPackageManager = shadowOf(packageManager)
         val appInfo = ApplicationInfo().apply {
             packageName = PACKAGE
-            name = "Test Target"
+            name = label
             flags = 0
-            nonLocalizedLabel = "Test Target"
+            nonLocalizedLabel = label
         }
 
         fun activity(name: String) = ActivityInfo().apply {
