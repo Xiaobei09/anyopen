@@ -75,6 +75,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 规则列表即时搜索 | 98768e5 | 按规则名、匹配内容、分类/转发方式标签与已绑定应用（含应用名）过滤，多关键词需同时命中；`RuleQueryFilterTest` 覆盖空白查询、大小写、目标匹配与 AND 语义 |
 | 选择器标签预取 | 1235c48 | 命中规则的固定目标应用名在 IO 线程批量解析，组合期不再触发 `PackageManager` IPC |
 | CI 缓存 Robolectric SDK | b457ec5 | 缓存 `~/.m2` 下的 `android-all-instrumented`，避免运行时下载抖动造成假红 |
+| 应用扫描失败提示 | 21eea51 | 应用库在扫描失败时显示横幅并可一键重试；`AnyOpenViewModelTest` 覆盖错误标志与重试清除 |
 
 ## 测试基线
 
@@ -82,5 +83,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：49 个（IntentEngine 11、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 9、InstalledAppScanner 2、SystemAlias 3、ViewModel 2、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7）
+- 单元测试：51 个（IntentEngine 11、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 9、InstalledAppScanner 2、SystemAlias 3、ViewModel 4、AutoLaunchPolicy 6、ForwardPermissions 4、RuleQueryFilter 7）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
