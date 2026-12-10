@@ -207,10 +207,7 @@ object IntentEngine {
             }
             if (!actionMatches) continue
 
-            val tokens = rule.matchPattern
-                .split(",", ";", " ", "\n")
-                .map { it.trim().lowercase().removePrefix(".") }
-                .filter { it.isNotEmpty() }
+            val tokens = MatchPatternTokens.parse(rule.matchPattern)
 
             if (tokens.isEmpty()) continue
 

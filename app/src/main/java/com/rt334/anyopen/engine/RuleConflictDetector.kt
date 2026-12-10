@@ -2,14 +2,14 @@ package com.rt334.anyopen.engine
 
 import com.rt334.anyopen.data.model.MatchCategory
 import com.rt334.anyopen.data.model.RuleWithTargets
-import java.util.Locale
 
 /**
  * Detects rules that already match the same pattern in the same category.
  *
- * Patterns are compared as case-insensitive token sets split on commas,
- * semicolons and whitespace, so `md, markdown` conflicts with `markdown,md`
- * while an extension rule and a MIME rule with the same text do not.
+ * Patterns are compared through [MatchPatternTokens], so case differences,
+ * separators, token order and a leading dot on extensions are ignored (`md,
+ * markdown` conflicts with `.Markdown; md`) while an extension rule and a MIME
+ * rule with the same text do not.
  */
 object RuleConflictDetector {
 
@@ -29,11 +29,5 @@ object RuleConflictDetector {
     }
 
     fun normalize(pattern: String): String =
-        pattern.split(TOKEN_SEPARATOR)
-            .map { it.trim().lowercase(Locale.ROOT) }
-            .filter { it.isNotEmpty() }
-            .sorted()
-            .joinToString(",")
-
-    private val TOKEN_SEPARATOR = Regex("[,;\\s]+")
+        MatchPatternTokens.parse(pattern).sorted().joinToString(",")
 }

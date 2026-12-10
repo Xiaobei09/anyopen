@@ -71,6 +71,7 @@ import com.rt334.anyopen.data.model.OpenHistoryEntity
 import com.rt334.anyopen.data.model.OpenRuleEntity
 import com.rt334.anyopen.data.model.RuleWithTargets
 import com.rt334.anyopen.engine.InstalledAppInfo
+import com.rt334.anyopen.engine.MatchPatternTokens
 import com.rt334.anyopen.engine.TestIntentSamples
 import com.rt334.anyopen.ui.HistoryEntryActions
 import com.rt334.anyopen.ui.components.AppPickerBottomSheet
@@ -278,11 +279,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
     }
 
     fun launchRuleSampleTest(rule: OpenRuleEntity) {
-        val firstToken = rule.matchPattern
-            .split(",", ";", " ")
-            .map { it.trim() }
-            .firstOrNull { it.isNotEmpty() }
-            .orEmpty()
+        val firstToken = MatchPatternTokens.first(rule.matchPattern)
 
         val testIntent = Intent(context, OpenRouterActivity::class.java).apply {
             putExtra(OpenRouterActivity.EXTRA_BYPASS_AUTO_LAUNCH, true)

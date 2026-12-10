@@ -65,6 +65,15 @@ class RuleConflictDetectorTest {
     }
 
     @Test
+    fun `leading dot extension conflicts with the plain extension`() {
+        val plain = rule(id = 3, category = MatchCategory.EXTENSION, pattern = "txt")
+        assertEquals(
+            plain,
+            RuleConflictDetector.findConflict(MatchCategory.EXTENSION, ".TXT", listOf(plain))
+        )
+    }
+
+    @Test
     fun `different pattern does not conflict`() {
         assertNull(RuleConflictDetector.findConflict(MatchCategory.EXTENSION, "md", rules))
     }
