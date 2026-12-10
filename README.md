@@ -34,7 +34,7 @@ app/src/main/java/com/rt334/anyopen/
 ├── MainActivity.kt              # Compose 导航（打开方式 / 应用库 / 接管与测试）
 ├── OpenRouterActivity.kt        # 半透明打开方式选择器
 ├── data/
-│   ├── local/                   # Room 数据库、DAO（含原子化预设种子）
+│   ├── local/                   # Room 数据库、DAO、预设播种标记
 │   ├── model/                   # 规则、规则目标、打开历史实体
 │   └── repository/              # 规则/历史读写与展示排序
 ├── engine/
