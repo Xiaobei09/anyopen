@@ -68,6 +68,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -596,14 +597,14 @@ fun RuleEditorSheet(
     ) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var name by remember { mutableStateOf(existingRule?.name ?: initialName) }
-    var category by remember { mutableStateOf(existingRule?.categoryEnum() ?: initialCategory) }
-    var pattern by remember { mutableStateOf(existingRule?.matchPattern ?: initialPattern) }
-    var sourceAction by remember { mutableStateOf(existingRule?.sourceAction ?: "ANY") }
-    var overrideMime by remember { mutableStateOf(existingRule?.overrideMimeType ?: "") }
-    var forwardMode by remember { mutableStateOf(existingRule?.forwardModeEnum() ?: ForwardActionMode.KEEP_ORIGINAL) }
-    var autoLaunch by remember { mutableStateOf(existingRule?.autoLaunch ?: false) }
-    var iconKey by remember { mutableStateOf(existingRule?.iconKey ?: "file") }
+    var name by rememberSaveable { mutableStateOf(existingRule?.name ?: initialName) }
+    var category by rememberSaveable { mutableStateOf(existingRule?.categoryEnum() ?: initialCategory) }
+    var pattern by rememberSaveable { mutableStateOf(existingRule?.matchPattern ?: initialPattern) }
+    var sourceAction by rememberSaveable { mutableStateOf(existingRule?.sourceAction ?: "ANY") }
+    var overrideMime by rememberSaveable { mutableStateOf(existingRule?.overrideMimeType ?: "") }
+    var forwardMode by rememberSaveable { mutableStateOf(existingRule?.forwardModeEnum() ?: ForwardActionMode.KEEP_ORIGINAL) }
+    var autoLaunch by rememberSaveable { mutableStateOf(existingRule?.autoLaunch ?: false) }
+    var iconKey by rememberSaveable { mutableStateOf(existingRule?.iconKey ?: "file") }
 
     val iconOptions = listOf("file", "code", "image", "video", "audio", "pdf", "link", "archive", "share")
     val mimePresets = listOf("" to "不修改", "text/plain" to "text/plain", "image/*" to "image/*", "video/*" to "video/*", "audio/*" to "audio/*", "*/*" to "*/*")

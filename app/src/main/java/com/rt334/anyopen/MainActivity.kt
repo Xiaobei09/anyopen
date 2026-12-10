@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,13 +72,13 @@ import com.rt334.anyopen.data.model.MatchCategory
 import com.rt334.anyopen.data.model.OpenHistoryEntity
 import com.rt334.anyopen.data.model.OpenRuleEntity
 import com.rt334.anyopen.data.model.RuleWithTargets
-import com.rt334.anyopen.engine.InstalledAppInfo
 import com.rt334.anyopen.engine.MatchPatternTokens
 import com.rt334.anyopen.engine.SystemEntryAlias
 import com.rt334.anyopen.engine.TestIntentSamples
 import com.rt334.anyopen.ui.HistoryEntryActions
-import com.rt334.anyopen.ui.HistoryRuleDraftBuilder
 import com.rt334.anyopen.ui.HistoryRuleResolver
+import com.rt334.anyopen.ui.RuleEditorSeed
+import com.rt334.anyopen.ui.RuleEditorSeedSaver
 import com.rt334.anyopen.ui.components.AppPickerBottomSheet
 import com.rt334.anyopen.ui.components.RuleEditorSheet
 import com.rt334.anyopen.ui.screens.AppsLibraryScreen
@@ -147,10 +148,16 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
     val history by viewModel.openHistory.collectAsStateWithLifecycle()
     val aliasStates by viewModel.aliasStates.collectAsStateWithLifecycle()
 
-    var showCreateRuleSheet by remember { mutableStateOf(false) }
-    var preselectedAppForNewRule by remember { mutableStateOf<InstalledAppInfo?>(null) }
-    var preselectedHistoryForNewRule by remember { mutableStateOf<OpenHistoryEntity?>(null) }
+    var showCreateRuleSheet by rememberSaveable { mutableStateOf(false) }
+    var ruleEditorSeed by rememberSaveable(stateSaver = RuleEditorSeedSaver) {
+        mutableStateOf(RuleEditorSeed())
+    }
     var quickAddRuleTarget by remember { mutableStateOf<RuleWithTargets?>(null) }
+
+    fun openCreateRuleSheet(seed: RuleEditorSeed) {
+        ruleEditorSeed = seed
+        showCreateRuleSheet = true
+    }
 
     LifecycleResumeEffect(Unit) {
         viewModel.refreshInstalledApps()
@@ -445,9 +452,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                     if (currentRoute == ROUTE_RULES) {
                         FloatingActionButton(
                             onClick = {
-                                preselectedAppForNewRule = null
-                                preselectedHistoryForNewRule = null
-                                showCreateRuleSheet = true
+                                openCreateRuleSheet(RuleEditorSeed())
                             },
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -484,9 +489,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                     quickAddRuleTarget = rwt
                                 },
                                 onCreateNewRule = {
-                                    preselectedAppForNewRule = null
-                                    preselectedHistoryForNewRule = null
-                                    showCreateRuleSheet = true
+                                    openCreateRuleSheet(RuleEditorSeed())
                                 },
                                 onPickFileToTest = {
                                     openDocumentLauncher.launch(arrayOf("*/*"))
@@ -506,9 +509,9 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                     viewModel.togglePackageInRule(ruleId, pkg, included)
                                 },
                                 onCreateRuleForApp = { appInfo ->
-                                    preselectedAppForNewRule = appInfo
-                                    preselectedHistoryForNewRule = null
-                                    showCreateRuleSheet = true
+                                    openCreateRuleSheet(
+                                        RuleEditorSeed.forApp(appInfo.label, appInfo.packageName)
+                                    )
                                 }
                             )
                         }
@@ -536,9 +539,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                 onClearHistory = { viewModel.clearHistory() },
                                 onDeleteHistoryEntry = { viewModel.deleteHistoryEntry(it.id) },
                                 onCreateRuleFromHistory = { entry ->
-                                    preselectedAppForNewRule = null
-                                    preselectedHistoryForNewRule = entry
-                                    showCreateRuleSheet = true
+                                    openCreateRuleSheet(RuleEditorSeed.forHistory(entry))
                                 },
                                 onOpenRuleById = { id ->
                                     navController.navigate("rule_detail/$id")
@@ -629,25 +630,18 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
     }
 
     if (showCreateRuleSheet) {
-        val preApp = preselectedAppForNewRule
-        val historyEntry = preselectedHistoryForNewRule
-        val historyDraft = historyEntry?.let { HistoryRuleDraftBuilder.from(it) }
         RuleEditorSheet(
             existingRule = null,
             existingRules = rules,
-            initialName = when {
-                preApp != null -> "${preApp.label} 专属打开方式"
-                historyDraft != null -> historyDraft.name
-                else -> ""
-            },
-            initialCategory = historyDraft?.category ?: MatchCategory.EXTENSION,
-            initialPattern = historyDraft?.pattern.orEmpty(),
+            initialName = ruleEditorSeed.name,
+            initialCategory = ruleEditorSeed.category,
+            initialPattern = ruleEditorSeed.pattern,
             onDismiss = {
                 showCreateRuleSheet = false
-                preselectedAppForNewRule = null
-                preselectedHistoryForNewRule = null
+                ruleEditorSeed = RuleEditorSeed()
             },
             onSave = { name, category, pattern, sourceAction, overrideMime, forwardMode, autoLaunch, iconKey ->
+                val packageToAdd = ruleEditorSeed.targetPackage
                 viewModel.createRule(
                     name = name,
                     category = category,
@@ -658,7 +652,6 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                     autoLaunch = autoLaunch,
                     iconKey = iconKey
                 ) { newId ->
-                    val packageToAdd = preApp?.packageName ?: historyEntry?.targetPackageName
                     if (packageToAdd != null) {
                         viewModel.addAppToRule(
                             ruleId = newId,
@@ -667,8 +660,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                     }
                 }
                 showCreateRuleSheet = false
-                preselectedAppForNewRule = null
-                preselectedHistoryForNewRule = null
+                ruleEditorSeed = RuleEditorSeed()
             }
         )
     }
