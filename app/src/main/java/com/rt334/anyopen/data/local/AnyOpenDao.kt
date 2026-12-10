@@ -81,11 +81,39 @@ interface AnyOpenDao {
     @Query("UPDATE rule_target_apps SET isDefault = :isDefault WHERE id = :targetId")
     suspend fun setTargetDefault(targetId: Long, isDefault: Boolean)
 
+    /**
+     * Clears and re-assigns the default target inside one transaction, so a
+     * concurrent reader never observes a rule without a default target.
+     */
+    @Transaction
+    suspend fun moveDefaultTarget(ruleId: Long, targetId: Long, makeDefault: Boolean) {
+        clearDefaultForRule(ruleId)
+        if (makeDefault) {
+            setTargetDefault(targetId, true)
+        }
+    }
+
     @Query("SELECT * FROM open_history ORDER BY timestamp DESC LIMIT 100")
     fun observeHistory(): Flow<List<OpenHistoryEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHistory(entry: OpenHistoryEntity): Long
+
+    /**
+     * Inserts one entry and keeps only the newest [keep] rows. The history table
+     * is otherwise unbounded, and every successful open writes a row.
+     */
+    @Transaction
+    suspend fun insertHistoryAndTrim(entry: OpenHistoryEntity, keep: Int) {
+        insertHistory(entry)
+        trimHistory(keep)
+    }
+
+    @Query(
+        "DELETE FROM open_history WHERE id NOT IN (" +
+            "SELECT id FROM open_history ORDER BY timestamp DESC, id DESC LIMIT :keep)"
+    )
+    suspend fun trimHistory(keep: Int)
 
     @Query("DELETE FROM open_history")
     suspend fun clearHistory()

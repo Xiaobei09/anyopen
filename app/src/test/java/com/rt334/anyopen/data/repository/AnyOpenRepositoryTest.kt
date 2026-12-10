@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.rt334.anyopen.data.local.AnyOpenDatabase
 import com.rt334.anyopen.data.model.ForwardActionMode
 import com.rt334.anyopen.data.model.MatchCategory
+import com.rt334.anyopen.data.model.OpenHistoryEntity
 import com.rt334.anyopen.data.model.OpenRuleEntity
 import com.rt334.anyopen.data.model.RuleTargetAppEntity
 import com.rt334.anyopen.data.model.RuleWithTargets
@@ -13,6 +14,7 @@ import com.rt334.anyopen.testing.FakePresetSeedStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -140,6 +142,34 @@ class AnyOpenRepositoryTest {
     }
 
     @Test
+    fun `history keeps only the newest entries`() = runTest {
+        val dao = db.anyOpenDao()
+        repeat(5) { index -> dao.insertHistoryAndTrim(historyEntry(index), keep = 3) }
+
+        val names = mutableListOf<String>()
+        db.query("SELECT displayName FROM open_history ORDER BY timestamp ASC", null).use { cursor ->
+            while (cursor.moveToNext()) names += cursor.getString(0)
+        }
+
+        assertEquals(listOf("entry-2", "entry-3", "entry-4"), names)
+    }
+
+    @Test
+    fun `default target toggle leaves exactly one default`() = runTest {
+        val ruleId = repository.createRule(customRule("defaults"))
+        val first = repository.addAppToRule(ruleId, "com.example.one", setAsDefault = true)
+        val second = repository.addAppToRule(ruleId, "com.example.two", setAsDefault = true)
+
+        repository.toggleDefaultTarget(ruleId, first, true)
+        var targets = repository.observeRuleById(ruleId).first()!!.targets
+        assertEquals(listOf(first), targets.filter { it.isDefault }.map { it.id })
+
+        repository.toggleDefaultTarget(ruleId, second, true)
+        targets = repository.observeRuleById(ruleId).first()!!.targets
+        assertEquals(listOf(second), targets.filter { it.isDefault }.map { it.id })
+    }
+
+    @Test
     fun `targets sort default first then sort order`() {
         val rule = RuleWithTargets(
             rule = customRule("targets"),
@@ -152,6 +182,17 @@ class AnyOpenRepositoryTest {
 
         assertEquals(listOf(3L, 2L, 1L), rule.sortedTargets.map { it.id })
     }
+
+    private fun historyEntry(index: Int) = OpenHistoryEntity(
+        displayName = "entry-$index",
+        uriString = "content://docs/$index",
+        mimeType = "text/plain",
+        sourceAction = "VIEW",
+        targetPackageName = "com.rt334.anyopen.target",
+        targetAppName = "Target",
+        matchedRuleName = "rule",
+        timestamp = index.toLong()
+    )
 
     private fun customRule(name: String, createdAt: Long = 10_000) = OpenRuleEntity(
         name = name,

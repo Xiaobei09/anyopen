@@ -181,12 +181,8 @@ class AnyOpenRepository(
     suspend fun removePackageFromRule(ruleId: Long, packageName: String) =
         dao.deleteTargetsByRuleAndPackage(ruleId, packageName)
 
-    suspend fun toggleDefaultTarget(ruleId: Long, targetId: Long, makeDefault: Boolean) {
-        dao.clearDefaultForRule(ruleId)
-        if (makeDefault) {
-            dao.setTargetDefault(targetId, true)
-        }
-    }
+    suspend fun toggleDefaultTarget(ruleId: Long, targetId: Long, makeDefault: Boolean) =
+        dao.moveDefaultTarget(ruleId, targetId, makeDefault)
 
     suspend fun updateTargetOverrides(
         target: RuleTargetAppEntity,
@@ -201,7 +197,8 @@ class AnyOpenRepository(
         )
     }
 
-    suspend fun recordOpenHistory(entry: OpenHistoryEntity) = dao.insertHistory(entry)
+    suspend fun recordOpenHistory(entry: OpenHistoryEntity) =
+        dao.insertHistoryAndTrim(entry, HISTORY_LIMIT)
 
     suspend fun clearHistory() = dao.clearHistory()
 
@@ -209,6 +206,11 @@ class AnyOpenRepository(
      * Custom rules are shown newest-first, while presets keep the fixed order they
      * were seeded in (text, image, video, ... , catch-all).
      */
+    private companion object {
+        /** The UI shows 100 rows; keep a small buffer without growing forever. */
+        const val HISTORY_LIMIT = 200
+    }
+
     private fun List<RuleWithTargets>.sortedForDisplay(): List<RuleWithTargets> =
         sortedWith(
             Comparator { a, b ->
