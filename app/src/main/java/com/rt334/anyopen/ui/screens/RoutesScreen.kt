@@ -63,6 +63,7 @@ import com.rt334.anyopen.engine.InstalledAppInfo
 import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.SystemEntryAlias
 import com.rt334.anyopen.ui.RuleQueryFilter
+import com.rt334.anyopen.ui.RuleVisibilityFilter
 import com.rt334.anyopen.ui.components.AppIconView
 import com.rt334.anyopen.ui.components.MonoBadge
 import com.rt334.anyopen.ui.components.RuleIconBadge
@@ -91,12 +92,15 @@ fun RoutesScreen(
 ) {
     var selectedFilter by remember { mutableStateOf(RouteFilter.ALL) }
     var searchQuery by remember { mutableStateOf("") }
+    var onlyDisabled by remember { mutableStateOf(false) }
+
+    val hasDisabledRules = remember(rules) { rules.any { !it.rule.enabled } }
 
     val appLabelMap = remember(installedApps) {
         installedApps.associate { it.packageName to it.label }
     }
 
-    val filteredRules = remember(rules, selectedFilter, searchQuery, appLabelMap) {
+    val filteredRules = remember(rules, selectedFilter, searchQuery, onlyDisabled, appLabelMap) {
         val byCategory = when (selectedFilter) {
             RouteFilter.ALL -> rules
             RouteFilter.CONFIGURED -> rules.filter { it.targets.isNotEmpty() }
@@ -105,7 +109,8 @@ fun RoutesScreen(
             RouteFilter.LINK -> rules.filter { it.rule.categoryEnum() == MatchCategory.URL_SCHEME }
             RouteFilter.SHARE -> rules.filter { it.rule.categoryEnum() == MatchCategory.SHARE_ACTION }
         }
-        RuleQueryFilter.filter(byCategory, searchQuery, appLabelMap)
+        val byQuery = RuleQueryFilter.filter(byCategory, searchQuery, appLabelMap)
+        RuleVisibilityFilter.filter(byQuery, onlyDisabled)
     }
 
     val enabledAliasCount = aliasStates.values.count { it }
@@ -263,6 +268,14 @@ fun RoutesScreen(
                         modifier = Modifier.testTag("route_filter_${filter.name.lowercase()}")
                     )
                 }
+                if (hasDisabledRules) {
+                    FilterChip(
+                        selected = onlyDisabled,
+                        onClick = { onlyDisabled = !onlyDisabled },
+                        label = { Text("只看已停用") },
+                        modifier = Modifier.testTag("route_filter_disabled")
+                    )
+                }
             }
         }
 
@@ -308,20 +321,20 @@ fun RoutesScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = if (searchQuery.isBlank()) {
-                                "当前筛选下暂无打开方式规则"
-                            } else {
-                                "没有匹配「${searchQuery.trim()}」的规则"
+                            text = when {
+                                searchQuery.isNotBlank() -> "没有匹配「${searchQuery.trim()}」的规则"
+                                onlyDisabled -> "当前筛选下没有已停用的规则"
+                                else -> "当前筛选下暂无打开方式规则"
                             },
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = if (searchQuery.isBlank()) {
-                                "你可以切换到「全部」为预设分类绑定应用，或新建专属规则。"
-                            } else {
-                                "换个关键词，或清空搜索查看全部规则。"
+                            text = when {
+                                searchQuery.isNotBlank() -> "换个关键词，或清空搜索查看全部规则。"
+                                onlyDisabled -> "在规则详情中停用规则后，可在这里快速找到它们。"
+                                else -> "你可以切换到「全部」为预设分类绑定应用，或新建专属规则。"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
