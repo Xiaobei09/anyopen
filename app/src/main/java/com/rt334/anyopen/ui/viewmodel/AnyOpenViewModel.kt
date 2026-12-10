@@ -58,6 +58,7 @@ class AnyOpenViewModel(
 
     private var scanJob: Job? = null
     private var lastScanAt = 0L
+    private var lastScannedVersion = -1L
 
     init {
         refreshInstalledApps(force = true)
@@ -71,7 +72,9 @@ class AnyOpenViewModel(
      */
     fun refreshInstalledApps(force: Boolean = false) {
         if (scanJob?.isActive == true) return
-        if (!force && lastScanAt != 0L &&
+        val scannedVersion = appScanner.cacheVersion
+        val cacheChanged = scannedVersion != lastScannedVersion
+        if (!force && !cacheChanged && lastScanAt != 0L &&
             System.currentTimeMillis() - lastScanAt < SCAN_CACHE_TTL_MS
         ) {
             return
@@ -83,6 +86,7 @@ class AnyOpenViewModel(
                 if (scanned != null) {
                     _installedApps.value = scanned
                     lastScanAt = System.currentTimeMillis()
+                    lastScannedVersion = scannedVersion
                     _scanError.value = false
                 } else {
                     _scanError.value = true

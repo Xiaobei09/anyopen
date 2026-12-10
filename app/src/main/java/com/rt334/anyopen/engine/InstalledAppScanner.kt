@@ -14,6 +14,7 @@ import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 data class ExportedActivityEntry(
     val className: String,
@@ -33,6 +34,14 @@ open class InstalledAppScanner(private val context: Context) {
 
     private val iconCache = ConcurrentHashMap<String, Drawable>()
     private val labelCache = ConcurrentHashMap<String, String>()
+
+    /**
+     * Bumped on every cache invalidation. The ViewModel compares this with the
+     * generation it last scanned so a package rename/update forces a fresh scan
+     * even while the normal scan TTL is still open.
+     */
+    private val cacheGeneration = AtomicLong(0L)
+    val cacheVersion: Long get() = cacheGeneration.get()
 
     open suspend fun scanAllVisibleApps(): List<InstalledAppInfo> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
@@ -210,6 +219,7 @@ open class InstalledAppScanner(private val context: Context) {
      * is restarted.
      */
     fun invalidateCache(packageName: String? = null) {
+        cacheGeneration.incrementAndGet()
         if (packageName == null) {
             iconCache.clear()
             labelCache.clear()

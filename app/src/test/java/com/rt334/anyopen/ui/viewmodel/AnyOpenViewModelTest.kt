@@ -112,6 +112,22 @@ class AnyOpenViewModelTest {
         assertEquals(2, scanner.calls)
     }
 
+    @Test
+    fun `cache invalidation forces a rescan inside the ttl`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val scanner = FakeScanner(context)
+        val viewModel = AnyOpenViewModel(repository, scanner, aliasManager)
+        advanceUntilIdle()
+
+        assertEquals(1, scanner.calls)
+
+        scanner.invalidateCache("com.rt334.anyopen.fake")
+        viewModel.refreshInstalledApps()
+        advanceUntilIdle()
+
+        assertEquals(2, scanner.calls)
+    }
+
     private class FakeScanner(context: Context) : InstalledAppScanner(context) {
         var calls = 0
         var failNext = false
