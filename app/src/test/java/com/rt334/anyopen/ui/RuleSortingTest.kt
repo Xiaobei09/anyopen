@@ -71,6 +71,64 @@ class RuleSortingTest {
         assertTrue(
             RuleSorting.sort(emptyList(), RuleSort.CATEGORY, Locale.CHINA).isEmpty()
         )
+        assertTrue(
+            RuleSorting.sort(emptyList(), RuleSort.RECENT, Locale.CHINA).isEmpty()
+        )
+    }
+
+    @Test
+    fun `recent puts the most recently used rule first`() {
+        val rules = listOf(wechat, alipay, taobao)
+
+        assertEquals(
+            listOf("淘宝", "微信", "支付宝"),
+            RuleSorting.sort(
+                rules,
+                RuleSort.RECENT,
+                Locale.CHINA,
+                lastUsed = mapOf(
+                    wechat.rule.id to 1_000L,
+                    taobao.rule.id to 3_000L
+                )
+            ).map { it.rule.name }
+        )
+    }
+
+    @Test
+    fun `recent keeps unused rules in their incoming order`() {
+        val rules = listOf(wechat, alipay, taobao)
+
+        assertEquals(
+            rules.map { it.rule.name },
+            RuleSorting.sort(rules, RuleSort.RECENT, Locale.CHINA).map { it.rule.name }
+        )
+        assertEquals(
+            listOf("微信", "支付宝", "淘宝"),
+            RuleSorting.sort(
+                rules,
+                RuleSort.RECENT,
+                Locale.CHINA,
+                lastUsed = mapOf(wechat.rule.id to 1_000L)
+            ).map { it.rule.name }
+        )
+    }
+
+    @Test
+    fun `recent keeps tied timestamps stable`() {
+        val rules = listOf(wechat, alipay, taobao)
+
+        assertEquals(
+            listOf("支付宝", "淘宝", "微信"),
+            RuleSorting.sort(
+                rules,
+                RuleSort.RECENT,
+                Locale.CHINA,
+                lastUsed = mapOf(
+                    alipay.rule.id to 5_000L,
+                    taobao.rule.id to 5_000L
+                )
+            ).map { it.rule.name }
+        )
     }
 
     @Test

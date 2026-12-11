@@ -96,6 +96,7 @@ fun RoutesScreen(
     installedApps: List<InstalledAppInfo>,
     aliasStates: Map<SystemEntryAlias, Boolean>,
     appScanner: InstalledAppScanner,
+    recentRuleUsage: Map<Long, Long> = emptyMap(),
     onOpenRuleDetail: (Long) -> Unit,
     onQuickAddAppToRule: (RuleWithTargets) -> Unit,
     onToggleRuleEnabled: (RuleWithTargets, Boolean) -> Unit,
@@ -124,7 +125,8 @@ fun RoutesScreen(
         onlyDisabled,
         onlyUnbound,
         sortOrder,
-        appLabelMap
+        appLabelMap,
+        recentRuleUsage
     ) {
         val byCategory = when (selectedFilter) {
             RouteFilter.ALL -> rules
@@ -138,7 +140,8 @@ fun RoutesScreen(
         val byEnabled = RuleVisibilityFilter.filter(byQuery, onlyDisabled)
         RuleSorting.sort(
             RuleVisibilityFilter.filterUnbound(byEnabled, onlyUnbound),
-            sortOrder
+            sortOrder,
+            lastUsed = recentRuleUsage
         )
     }
 

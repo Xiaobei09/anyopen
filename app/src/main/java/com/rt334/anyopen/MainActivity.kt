@@ -155,6 +155,11 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
     val isScanningApps by viewModel.isScanningApps.collectAsStateWithLifecycle()
     val scanFailed by viewModel.scanError.collectAsStateWithLifecycle()
     val history by viewModel.openHistory.collectAsStateWithLifecycle()
+    val recentRuleUsage = remember(history) {
+        history.filter { it.matchedRuleId > 0 }
+            .groupBy { it.matchedRuleId }
+            .mapValues { (_, entries) -> entries.maxOf { it.timestamp } }
+    }
     val aliasStates by viewModel.aliasStates.collectAsStateWithLifecycle()
 
     var showCreateRuleSheet by rememberSaveable { mutableStateOf(false) }
@@ -504,6 +509,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                 installedApps = installedApps,
                                 aliasStates = aliasStates,
                                 appScanner = viewModel.appScanner,
+                                recentRuleUsage = recentRuleUsage,
                                 onOpenRuleDetail = { ruleId ->
                                     navController.navigate("rule_detail/$ruleId")
                                 },
