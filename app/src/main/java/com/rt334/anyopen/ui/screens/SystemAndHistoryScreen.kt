@@ -67,6 +67,7 @@ import com.rt334.anyopen.engine.SystemEntryAlias
 import com.rt334.anyopen.ui.HistoryClearPrompt
 import com.rt334.anyopen.ui.HistoryDateGrouping
 import com.rt334.anyopen.ui.HistoryEntryActions
+import com.rt334.anyopen.ui.HistoryFoldState
 import com.rt334.anyopen.ui.HistoryQueryFilter
 import com.rt334.anyopen.ui.HistoryRuleDraftBuilder
 import com.rt334.anyopen.ui.components.AppIconView
@@ -123,6 +124,7 @@ fun SystemAndHistoryScreen(
         HistoryDateGrouping.group(filteredHistory, historyClock)
     }
     var collapsedDays by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val isSearchingHistory = historyQuery.isNotBlank()
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -477,19 +479,60 @@ fun SystemAndHistoryScreen(
                 }
             }
         } else {
+            item(key = "history_fold_bar") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 4.dp, end = 4.dp)
+                        .testTag("history_fold_summary"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (isSearchingHistory) {
+                            "搜索命中 ${filteredHistory.size} 条 · 分组已临时展开"
+                        } else {
+                            "共 ${groupedHistory.size} 天记录"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (!isSearchingHistory && groupedHistory.size > 1) {
+                        TextButton(
+                            onClick = {
+                                collapsedDays = HistoryFoldState.bulkToggle(
+                                    groups = groupedHistory,
+                                    collapsedDays = collapsedDays
+                                )
+                            },
+                            modifier = Modifier.testTag("history_fold_all_button")
+                        ) {
+                            Text(
+                                if (
+                                    HistoryFoldState.allCollapsed(groupedHistory, collapsedDays)
+                                ) {
+                                    "全部展开"
+                                } else {
+                                    "全部折叠"
+                                }
+                            )
+                        }
+                    }
+                }
+            }
             groupedHistory.forEachIndexed { groupIndex, group ->
-                val collapsed = group.dayKey in collapsedDays
+                val collapsed = HistoryFoldState.isCollapsed(
+                    collapsedDays = collapsedDays,
+                    dayKey = group.dayKey,
+                    isSearching = isSearchingHistory
+                )
                 item(key = "history_day_$groupIndex") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable {
-                                collapsedDays = if (collapsed) {
-                                    collapsedDays - group.dayKey
-                                } else {
-                                    collapsedDays + group.dayKey
-                                }
+                            .clickable(enabled = !isSearchingHistory) {
+                                collapsedDays = HistoryFoldState.toggle(collapsedDays, group.dayKey)
                             }
                             .padding(start = 4.dp, top = 2.dp, end = 4.dp)
                             .testTag("history_day_toggle_$groupIndex"),
@@ -501,20 +544,22 @@ fun SystemAndHistoryScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f)
                         )
-                        Icon(
-                            imageVector = if (collapsed) {
-                                Icons.Filled.ExpandMore
-                            } else {
-                                Icons.Filled.ExpandLess
-                            },
-                            contentDescription = if (collapsed) {
-                                "展开 ${group.label}"
-                            } else {
-                                "折叠 ${group.label}"
-                            },
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        if (!isSearchingHistory) {
+                            Icon(
+                                imageVector = if (collapsed) {
+                                    Icons.Filled.ExpandMore
+                                } else {
+                                    Icons.Filled.ExpandLess
+                                },
+                                contentDescription = if (collapsed) {
+                                    "展开 ${group.label}"
+                                } else {
+                                    "折叠 ${group.label}"
+                                },
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
                 if (!collapsed) {
