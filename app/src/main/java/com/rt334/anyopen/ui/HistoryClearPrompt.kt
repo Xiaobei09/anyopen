@@ -16,7 +16,7 @@ object HistoryClearPrompt {
     fun canDeleteFiltered(totalCount: Int, filteredCount: Int, hasFilter: Boolean): Boolean =
         hasFilter && filteredCount in 1 until totalCount
 
-    fun deleteFilteredLabel(count: Int): String = "只删命中 $count 条"
+    fun deleteFilteredLabel(count: Int): String = "只删当前显示 $count 条"
 
     fun summary(totalCount: Int, filteredCount: Int, hasFilter: Boolean): String {
         val tail = "且无法恢复。"

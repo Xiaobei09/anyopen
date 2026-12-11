@@ -37,6 +37,8 @@ object HistoryDateFiltering {
     fun emptyMessage(filter: HistoryDateFilter, query: String): String {
         val trimmed = query.trim()
         return when {
+            trimmed.isNotEmpty() && filter != HistoryDateFilter.ALL ->
+                "「${filter.label}」没有匹配「$trimmed」的历史记录"
             trimmed.isNotEmpty() -> "没有匹配「$trimmed」的历史记录"
             filter != HistoryDateFilter.ALL -> "「${filter.label}」没有历史记录"
             else -> "暂无转发记录"

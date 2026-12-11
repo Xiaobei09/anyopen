@@ -118,10 +118,18 @@ class HistoryDateFilterTest {
     }
 
     @Test
-    fun `empty message prefers the query and otherwise names the window`() {
+    fun `empty message names both the window and the query`() {
+        assertEquals(
+            "「今天」没有匹配「报告」的历史记录",
+            HistoryDateFiltering.emptyMessage(HistoryDateFilter.TODAY, " 报告 ")
+        )
+        assertEquals(
+            "「近 30 天」没有匹配「周报」的历史记录",
+            HistoryDateFiltering.emptyMessage(HistoryDateFilter.MONTH, "周报")
+        )
         assertEquals(
             "没有匹配「报告」的历史记录",
-            HistoryDateFiltering.emptyMessage(HistoryDateFilter.TODAY, " 报告 ")
+            HistoryDateFiltering.emptyMessage(HistoryDateFilter.ALL, " 报告 ")
         )
         assertEquals(
             "「近 7 天」没有历史记录",

@@ -56,7 +56,7 @@ class HistoryClearPromptTest {
     }
 
     @Test
-    fun `filtered delete label includes the hit count`() {
-        assertEquals("只删命中 2 条", HistoryClearPrompt.deleteFilteredLabel(2))
+    fun `filtered delete label includes the visible count`() {
+        assertEquals("只删当前显示 2 条", HistoryClearPrompt.deleteFilteredLabel(2))
     }
 }
