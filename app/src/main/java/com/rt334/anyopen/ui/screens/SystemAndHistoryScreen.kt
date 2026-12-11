@@ -140,7 +140,9 @@ fun SystemAndHistoryScreen(
     val isFilteringHistory = isSearchingHistory || historyDateFilter != HistoryDateFilter.ALL
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("system_history_list"),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -574,14 +576,14 @@ fun SystemAndHistoryScreen(
                         text = when {
                             isSearchingHistory -> "搜索命中 ${filteredHistory.size} 条 · 分组已临时展开"
                             historyDateFilter != HistoryDateFilter.ALL ->
-                                "${historyDateFilter.label} · 筛选后 ${filteredHistory.size} 条"
+                                "${historyDateFilter.label} · 筛选后 ${filteredHistory.size} 条 · 分组已临时展开"
                             else -> "共 ${groupedHistory.size} 天记录"
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
-                    if (!isSearchingHistory && groupedHistory.size > 1) {
+                    if (!isFilteringHistory && groupedHistory.size > 1) {
                         TextButton(
                             onClick = {
                                 collapsedDays = HistoryFoldState.bulkToggle(
@@ -608,14 +610,14 @@ fun SystemAndHistoryScreen(
                 val collapsed = HistoryFoldState.isCollapsed(
                     collapsedDays = collapsedDays,
                     dayKey = group.dayKey,
-                    isSearching = isSearchingHistory
+                    isFiltering = isFilteringHistory
                 )
                 item(key = "history_day_$groupIndex") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable(enabled = !isSearchingHistory) {
+                            .clickable(enabled = !isFilteringHistory) {
                                 collapsedDays = HistoryFoldState.toggle(collapsedDays, group.dayKey)
                             }
                             .padding(start = 4.dp, top = 2.dp, end = 4.dp)
@@ -628,7 +630,7 @@ fun SystemAndHistoryScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f)
                         )
-                        if (!isSearchingHistory) {
+                        if (!isFilteringHistory) {
                             Icon(
                                 imageVector = if (collapsed) {
                                     Icons.Filled.ExpandMore

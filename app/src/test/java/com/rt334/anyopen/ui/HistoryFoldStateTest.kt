@@ -41,35 +41,35 @@ class HistoryFoldStateTest {
             HistoryFoldState.isCollapsed(
                 collapsedDays = listOf("2026-344"),
                 dayKey = "2026-344",
-                isSearching = false
+                isFiltering = false
             )
         )
         assertFalse(
             HistoryFoldState.isCollapsed(
                 collapsedDays = listOf("2026-344"),
                 dayKey = "2026-344",
-                isSearching = true
+                isFiltering = true
             )
         )
     }
 
     @Test
-    fun `searching expands days even when every day was folded`() {
+    fun `filtering expands days even when every day was folded`() {
         val folded = HistoryFoldState.collapseAll(listOf(today, yesterday, older))
 
         listOf(today, yesterday, older).forEach { group ->
             assertFalse(
-                HistoryFoldState.isCollapsed(folded, group.dayKey, isSearching = true)
+                HistoryFoldState.isCollapsed(folded, group.dayKey, isFiltering = true)
             )
         }
     }
 
     @Test
-    fun `search does not erase the stored folds`() {
+    fun `filtering does not erase the stored folds`() {
         val folded = listOf("2026-344", "2026-341")
-        HistoryFoldState.isCollapsed(folded, "2026-344", isSearching = true)
+        HistoryFoldState.isCollapsed(folded, "2026-344", isFiltering = true)
         assertEquals(listOf("2026-344", "2026-341"), folded)
-        assertTrue(HistoryFoldState.isCollapsed(folded, "2026-344", isSearching = false))
+        assertTrue(HistoryFoldState.isCollapsed(folded, "2026-344", isFiltering = false))
     }
 
     @Test
