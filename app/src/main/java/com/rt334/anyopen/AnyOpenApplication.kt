@@ -8,6 +8,8 @@ import android.content.IntentFilter
 import android.os.Build
 import com.rt334.anyopen.data.local.AnyOpenDatabase
 import com.rt334.anyopen.data.local.SharedPreferencesPresetSeedStore
+import com.rt334.anyopen.data.local.SharedPreferencesThemeModeStore
+import com.rt334.anyopen.data.local.ThemeModeStore
 import com.rt334.anyopen.data.repository.AnyOpenRepository
 import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.SystemAliasManager
@@ -43,6 +45,8 @@ class AnyOpenApplication : Application() {
         private set
     lateinit var aliasManager: SystemAliasManager
         private set
+    lateinit var themeModeStore: ThemeModeStore
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -53,6 +57,7 @@ class AnyOpenApplication : Application() {
         )
         appScanner = InstalledAppScanner(this)
         aliasManager = SystemAliasManager(this)
+        themeModeStore = SharedPreferencesThemeModeStore(this)
         registerCacheInvalidation()
 
         applicationScope.launch {

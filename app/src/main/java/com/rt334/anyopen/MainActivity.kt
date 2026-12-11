@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -90,6 +91,7 @@ import com.rt334.anyopen.ui.screens.RoutesScreen
 import com.rt334.anyopen.ui.screens.RuleDetailScreen
 import com.rt334.anyopen.ui.screens.SystemAndHistoryScreen
 import com.rt334.anyopen.ui.theme.AnyOpenTheme
+import com.rt334.anyopen.ui.theme.ThemeMode
 import com.rt334.anyopen.ui.viewmodel.AnyOpenViewModel
 import java.io.File
 import java.text.SimpleDateFormat
@@ -134,9 +136,18 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
-            AnyOpenTheme {
+            val systemDark = isSystemInDarkTheme()
+            var themeMode by rememberSaveable { mutableStateOf(app.themeModeStore.load()) }
+            AnyOpenTheme(darkTheme = themeMode.resolveDark(systemDark)) {
                 val vm: AnyOpenViewModel = viewModel(factory = factory)
-                AnyOpenMainApp(viewModel = vm)
+                AnyOpenMainApp(
+                    viewModel = vm,
+                    themeMode = themeMode,
+                    onThemeModeChange = { mode ->
+                        app.themeModeStore.save(mode)
+                        themeMode = mode
+                    }
+                )
             }
         }
     }
@@ -144,7 +155,11 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
+private fun AnyOpenMainApp(
+    viewModel: AnyOpenViewModel,
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit
+) {
     val context = LocalContext.current
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -604,7 +619,9 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     }
-                                }
+                                },
+                                themeMode = themeMode,
+                                onThemeModeChange = onThemeModeChange
                             )
                         }
 
