@@ -78,6 +78,17 @@ class RuleQueryFilterTest {
     }
 
     @Test
+    fun `target fields can be excluded for rule-only pickers`() {
+        assertTrue(
+            RuleQueryFilter.filter(rules, "com.example.browser", includeTargets = false).isEmpty()
+        )
+        assertEquals(
+            listOf(markdown),
+            RuleQueryFilter.filter(rules, "Markdown", includeTargets = false)
+        )
+    }
+
+    @Test
     fun `no match returns an empty list`() {
         assertTrue(RuleQueryFilter.filter(rules, "no-such-rule").isEmpty())
     }

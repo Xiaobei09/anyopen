@@ -57,6 +57,7 @@ import com.rt334.anyopen.data.model.RuleWithTargets
 import com.rt334.anyopen.engine.InstalledAppInfo
 import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.ui.AppLibrarySummary
+import com.rt334.anyopen.ui.RuleAssignmentFilter
 import com.rt334.anyopen.ui.components.AppIconView
 import com.rt334.anyopen.ui.components.MonoBadge
 import com.rt334.anyopen.ui.components.RuleIconBadge
@@ -363,6 +364,19 @@ fun AppsLibraryScreen(
     }
 
     selectedAppForAssignment?.let { app ->
+        var assignmentQuery by rememberSaveable(app.packageName) { mutableStateOf("") }
+        var onlyAssigned by rememberSaveable(app.packageName) { mutableStateOf(false) }
+        val assignmentRules = remember(rules, app.packageName, assignmentQuery, onlyAssigned) {
+            RuleAssignmentFilter.filter(
+                rules = rules,
+                appPackage = app.packageName,
+                query = assignmentQuery,
+                onlyAssigned = onlyAssigned
+            )
+        }
+        val assignedRuleCount = remember(rules, app.packageName) {
+            RuleAssignmentFilter.assignedCount(rules, app.packageName)
+        }
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = { selectedAppPackage = null },
@@ -392,7 +406,7 @@ fun AppsLibraryScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "勾选任意文件格式、链接或分享类型即可生效",
+                            text = "勾选任意文件格式、链接或分享类型即可绑定；停用规则需先启用",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -401,60 +415,170 @@ fun AppsLibraryScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                Text(
+                    text = "已加入 $assignedRuleCount 个打开方式 · 显示 ${assignmentRules.size} / ${rules.size}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("assignment_rule_summary")
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = assignmentQuery,
+                    onValueChange = { assignmentQuery = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("assignment_rule_search_input"),
+                    placeholder = { Text("搜索打开方式、匹配内容或分类") },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (assignmentQuery.isNotEmpty()) {
+                            IconButton(
+                                onClick = { assignmentQuery = "" },
+                                modifier = Modifier.testTag("assignment_rule_search_clear")
+                            ) {
+                                Icon(Icons.Filled.Close, contentDescription = "清空搜索")
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp)
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = onlyAssigned,
+                        onClick = { onlyAssigned = !onlyAssigned },
+                        label = { Text("只看已加入") },
+                        modifier = Modifier.testTag("assignment_only_assigned")
+                    )
+                    if (assignmentQuery.isNotBlank() || onlyAssigned) {
+                        TextButton(
+                            onClick = {
+                                assignmentQuery = ""
+                                onlyAssigned = false
+                            },
+                            modifier = Modifier.testTag("assignment_reset_filters")
+                        ) {
+                            Text("重置筛选")
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 200.dp, max = 420.dp),
+                        .heightIn(min = 160.dp, max = 360.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(rules, key = { it.rule.id }) { rwt ->
-                        val isIncluded = rwt.targets.any { it.packageName == app.packageName }
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (isIncluded) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerLow
-                            },
-                            border = BorderStroke(
-                                1.dp,
-                                if (isIncluded) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                                else MaterialTheme.colorScheme.outlineVariant
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable {
-                                    onToggleAppInRule(rwt.rule.id, app.packageName, isIncluded)
-                                }
-                        ) {
-                            Row(
+                    if (assignmentRules.isEmpty()) {
+                        item(key = "assignment_empty") {
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(vertical = 24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                RuleIconBadge(iconKey = rwt.rule.iconKey, size = 36.dp)
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = rwt.rule.name,
-                                        style = MaterialTheme.typography.titleSmall
-                                    )
-                                    Text(
-                                        text = rwt.rule.matchPattern,
-                                        style = MonoTagStyle,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Checkbox(
-                                    checked = isIncluded,
-                                    onCheckedChange = {
+                                Text(
+                                    text = "没有匹配的打开方式",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = if (onlyAssigned) {
+                                        "该应用还未加入匹配的规则，关闭「只看已加入」查看全部。"
+                                    } else {
+                                        "换个关键词，或清空搜索查看全部规则。"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    } else {
+                        items(assignmentRules, key = { it.rule.id }) { rwt ->
+                            val isIncluded = rwt.targets.any { it.packageName == app.packageName }
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (isIncluded) {
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerLow
+                                },
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isIncluded) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                                    else MaterialTheme.colorScheme.outlineVariant
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable {
                                         onToggleAppInRule(rwt.rule.id, app.packageName, isIncluded)
                                     }
-                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RuleIconBadge(iconKey = rwt.rule.iconKey, size = 36.dp)
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                text = rwt.rule.name,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false)
+                                            )
+                                            if (!rwt.rule.enabled) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(6.dp),
+                                                    color = MaterialTheme.colorScheme.surfaceVariant
+                                                ) {
+                                                    Text(
+                                                        text = "已停用",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.padding(
+                                                            horizontal = 6.dp,
+                                                            vertical = 2.dp
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Text(
+                                            text = rwt.rule.matchPattern,
+                                            style = MonoTagStyle,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Checkbox(
+                                        checked = isIncluded,
+                                        onCheckedChange = {
+                                            onToggleAppInRule(rwt.rule.id, app.packageName, isIncluded)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }

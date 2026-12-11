@@ -11,13 +11,17 @@ import java.util.Locale
  * override MIME, or a bound target (package name, activity name, app label).
  * A blank query returns the input untouched, so the category chips and the
  * search box compose without extra branching.
+ *
+ * [includeTargets] lets pickers that only choose a rule ignore the apps already
+ * bound to it, so a package query does not surface unrelated rules.
  */
 object RuleQueryFilter {
 
     fun filter(
         rules: List<RuleWithTargets>,
         query: String,
-        appLabels: Map<String, String> = emptyMap()
+        appLabels: Map<String, String> = emptyMap(),
+        includeTargets: Boolean = true
     ): List<RuleWithTargets> {
         val tokens = query.trim()
             .lowercase(Locale.ROOT)
@@ -33,10 +37,12 @@ object RuleQueryFilter {
                 add(rule.categoryEnum().labelZh)
                 add(rule.forwardModeEnum().labelZh)
                 add(rule.overrideMimeType)
-                item.targets.forEach { target ->
-                    add(target.packageName)
-                    add(target.activityName)
-                    appLabels[target.packageName]?.let(::add)
+                if (includeTargets) {
+                    item.targets.forEach { target ->
+                        add(target.packageName)
+                        add(target.activityName)
+                        appLabels[target.packageName]?.let(::add)
+                    }
                 }
             }.map { it.lowercase(Locale.ROOT) }
 
