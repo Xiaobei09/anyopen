@@ -124,6 +124,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 历史命中批量删除 | 9971ba5 | 历史搜索命中时，清空确认框提供「只删命中 N 条」，仅删除当前筛选结果并保留其余历史，删除后清空搜索词；无搜索、无命中或全部命中时不显示该入口；`HistoryClearPromptTest` 覆盖入口条件与文案，`AnyOpenRepositoryTest` 覆盖只删所选与空列表 |
 | 历史旧记录按日分组 | 436d930 | 「更早」不再合并成一整段：今天/昨天之外的记录按自然日拆分，标题显示「12月8日」式日期，跨年显示「2025年12月30日」；日期键与展示共用同一 Calendar 快照，避免月/年边界漂移；`HistoryDateGroupingTest` 增至 9 例，覆盖同日合并、跨年日期与标题条数 |
 | 未绑定应用筛选 | 4d174cb | 规则列表新增「未绑定应用」筛选，可与分类、关键词、只看已停用叠加；绑定最后一个应用后筛选仍可见可关闭，不会留下不可见状态；空态按单一/组合筛选给出对应文案；`RuleVisibilityFilterTest` 增至 8 例 |
+| 按最近使用排序 | 4b32e6e | 规则列表排序新增「按最近使用」：从历史记录中取每条规则最近一次命中时间倒序排列，未使用过的规则保持默认顺序；与其他筛选叠加，选择在旋转/重建后保留；`RuleSortingTest` 增至 10 例，覆盖时间倒序、未使用保持与时间并列稳定性 |
 
 ## 测试基线
 
@@ -131,5 +132,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：232 个（IntentEngine 13、RouterRequestIdentity 5、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 30、RuleBackup 10、DatabaseMigration 3、InstalledAppScanner 2、AppLabelOrder 4、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryRuleDraft 11、RuleEditorSeed 5、RuleHistoryHits 6、HistoryRuleResolver 6、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 9、RulePatternValidation 13、HistoryClearPrompt 7、RuleVisibilityFilter 8、BackupImportSummary 7、BackupImportPreview 5、TargetRemovalPrompt 6、AppLibrarySummary 9、RuleSorting 7）
+- 单元测试：235 个（IntentEngine 13、RouterRequestIdentity 5、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 30、RuleBackup 10、DatabaseMigration 3、InstalledAppScanner 2、AppLabelOrder 4、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryRuleDraft 11、RuleEditorSeed 5、RuleHistoryHits 6、HistoryRuleResolver 6、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 9、RulePatternValidation 13、HistoryClearPrompt 7、RuleVisibilityFilter 8、BackupImportSummary 7、BackupImportPreview 5、TargetRemovalPrompt 6、AppLibrarySummary 9、RuleSorting 10）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
