@@ -84,6 +84,7 @@ import com.rt334.anyopen.ui.HistoryEntryActions
 import com.rt334.anyopen.ui.HistoryRuleResolver
 import com.rt334.anyopen.ui.RuleEditorSeed
 import com.rt334.anyopen.ui.RuleEditorSeedSaver
+import com.rt334.anyopen.ui.RuleUsage
 import com.rt334.anyopen.ui.components.AppPickerBottomSheet
 import com.rt334.anyopen.ui.components.RuleEditorSheet
 import com.rt334.anyopen.ui.screens.AppsLibraryScreen
@@ -170,10 +171,8 @@ private fun AnyOpenMainApp(
     val isScanningApps by viewModel.isScanningApps.collectAsStateWithLifecycle()
     val scanFailed by viewModel.scanError.collectAsStateWithLifecycle()
     val history by viewModel.openHistory.collectAsStateWithLifecycle()
-    val recentRuleUsage = remember(history) {
-        history.filter { it.matchedRuleId > 0 }
-            .groupBy { it.matchedRuleId }
-            .mapValues { (_, entries) -> entries.maxOf { it.timestamp } }
+    val recentRuleUsage = remember(rules, history) {
+        RuleUsage.lastUsedByRule(rules, history)
     }
     val aliasStates by viewModel.aliasStates.collectAsStateWithLifecycle()
 

@@ -46,6 +46,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,11 +76,13 @@ import com.rt334.anyopen.engine.SystemEntryAlias
 import com.rt334.anyopen.ui.RuleQueryFilter
 import com.rt334.anyopen.ui.RuleSort
 import com.rt334.anyopen.ui.RuleSorting
+import com.rt334.anyopen.ui.RuleUsageLabel
 import com.rt334.anyopen.ui.RuleVisibilityFilter
 import com.rt334.anyopen.ui.components.AppIconView
 import com.rt334.anyopen.ui.components.MonoBadge
 import com.rt334.anyopen.ui.components.RuleIconBadge
 import com.rt334.anyopen.ui.theme.MonoTagStyle
+import kotlinx.coroutines.delay
 
 private enum class RouteFilter(val label: String) {
     ALL("全部"),
@@ -110,6 +113,13 @@ fun RoutesScreen(
     var onlyUnbound by rememberSaveable { mutableStateOf(false) }
     var sortOrder by rememberSaveable { mutableStateOf(RuleSort.DEFAULT) }
     var sortMenuOpen by rememberSaveable { mutableStateOf(false) }
+    var usageClock by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L)
+            usageClock = System.currentTimeMillis()
+        }
+    }
 
     val hasDisabledRules = remember(rules) { rules.any { !it.rule.enabled } }
     val hasUnboundRules = remember(rules) { rules.any { it.targets.isEmpty() } }
@@ -461,6 +471,8 @@ fun RoutesScreen(
                         ruleWithTargets = item,
                         appLabelMap = appLabelMap,
                         appScanner = appScanner,
+                        lastUsedAt = recentRuleUsage[item.rule.id],
+                        now = usageClock,
                         onClick = { onOpenRuleDetail(item.rule.id) },
                         onQuickAddApp = { onQuickAddAppToRule(item) },
                         onToggleEnabled = { enabled -> onToggleRuleEnabled(item, enabled) }
@@ -473,6 +485,8 @@ fun RoutesScreen(
                     ruleWithTargets = item,
                     appLabelMap = appLabelMap,
                     appScanner = appScanner,
+                    lastUsedAt = recentRuleUsage[item.rule.id],
+                    now = usageClock,
                     onClick = { onOpenRuleDetail(item.rule.id) },
                     onQuickAddApp = { onQuickAddAppToRule(item) },
                     onToggleEnabled = { enabled -> onToggleRuleEnabled(item, enabled) }
@@ -489,6 +503,8 @@ private fun RouteRuleCard(
     ruleWithTargets: RuleWithTargets,
     appLabelMap: Map<String, String>,
     appScanner: InstalledAppScanner,
+    lastUsedAt: Long?,
+    now: Long,
     onClick: () -> Unit,
     onQuickAddApp: () -> Unit,
     onToggleEnabled: (Boolean) -> Unit
@@ -618,6 +634,15 @@ private fun RouteRuleCard(
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
+                    }
+                    if (lastUsedAt != null) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "最近使用 · ${RuleUsageLabel.relative(lastUsedAt, now)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("rule_last_used_${rule.id}")
+                        )
                     }
                 }
                 Switch(
