@@ -2,6 +2,7 @@ package com.rt334.anyopen.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -67,6 +68,8 @@ import com.rt334.anyopen.data.model.OpenHistoryEntity
 import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.SystemEntryAlias
 import com.rt334.anyopen.ui.HistoryClearPrompt
+import com.rt334.anyopen.ui.HistoryDateFilter
+import com.rt334.anyopen.ui.HistoryDateFiltering
 import com.rt334.anyopen.ui.HistoryDateGrouping
 import com.rt334.anyopen.ui.HistoryEntryActions
 import com.rt334.anyopen.ui.HistoryFoldState
@@ -111,6 +114,7 @@ fun SystemAndHistoryScreen(
     var showClearHistoryConfirm by rememberSaveable { mutableStateOf(false) }
     var historyDetailId by rememberSaveable { mutableStateOf<Long?>(null) }
     var historyQuery by rememberSaveable { mutableStateOf("") }
+    var historyDateFilter by rememberSaveable { mutableStateOf(HistoryDateFilter.ALL) }
     val historyDetail = remember(history, historyDetailId) {
         historyDetailId?.let { id -> history.firstOrNull { it.id == id } }
     }
@@ -122,14 +126,18 @@ fun SystemAndHistoryScreen(
         }
     }
     val timeFormatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
-    val filteredHistory = remember(history, historyQuery) {
-        HistoryQueryFilter.filter(history, historyQuery)
+    val dateFilteredHistory = remember(history, historyDateFilter, historyClock) {
+        HistoryDateFiltering.filter(history, historyDateFilter, historyClock)
+    }
+    val filteredHistory = remember(dateFilteredHistory, historyQuery) {
+        HistoryQueryFilter.filter(dateFilteredHistory, historyQuery)
     }
     val groupedHistory = remember(filteredHistory, historyClock) {
         HistoryDateGrouping.group(filteredHistory, historyClock)
     }
     var collapsedDays by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val isSearchingHistory = historyQuery.isNotBlank()
+    val isFilteringHistory = isSearchingHistory || historyDateFilter != HistoryDateFilter.ALL
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -437,10 +445,10 @@ fun SystemAndHistoryScreen(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = if (historyQuery.isBlank()) {
-                            "最近转发记录 (${history.size})"
-                        } else {
+                        text = if (isFilteringHistory) {
                             "最近转发记录 (${filteredHistory.size}/${history.size})"
+                        } else {
+                            "最近转发记录 (${history.size})"
                         },
                         style = MaterialTheme.typography.titleMedium
                     )
@@ -487,6 +495,24 @@ fun SystemAndHistoryScreen(
                     shape = RoundedCornerShape(14.dp)
                 )
             }
+
+            item(key = "history_date_filter") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HistoryDateFilter.entries.forEach { option ->
+                        FilterChip(
+                            selected = historyDateFilter == option,
+                            onClick = { historyDateFilter = option },
+                            label = { Text(option.label) },
+                            modifier = Modifier.testTag("history_date_${option.name.lowercase()}")
+                        )
+                    }
+                }
+            }
         }
 
         if (history.isEmpty()) {
@@ -518,16 +544,19 @@ fun SystemAndHistoryScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "没有匹配「${historyQuery.trim()}」的历史记录",
+                            text = HistoryDateFiltering.emptyMessage(historyDateFilter, historyQuery),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f)
                         )
                         TextButton(
-                            onClick = { historyQuery = "" },
-                            modifier = Modifier.testTag("history_clear_query")
+                            onClick = {
+                                historyQuery = ""
+                                historyDateFilter = HistoryDateFilter.ALL
+                            },
+                            modifier = Modifier.testTag("history_reset_filter")
                         ) {
-                            Text("清空搜索")
+                            Text("清空筛选")
                         }
                     }
                 }
@@ -542,10 +571,11 @@ fun SystemAndHistoryScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (isSearchingHistory) {
-                            "搜索命中 ${filteredHistory.size} 条 · 分组已临时展开"
-                        } else {
-                            "共 ${groupedHistory.size} 天记录"
+                        text = when {
+                            isSearchingHistory -> "搜索命中 ${filteredHistory.size} 条 · 分组已临时展开"
+                            historyDateFilter != HistoryDateFilter.ALL ->
+                                "${historyDateFilter.label} · 筛选后 ${filteredHistory.size} 条"
+                            else -> "共 ${groupedHistory.size} 天记录"
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -726,7 +756,7 @@ fun SystemAndHistoryScreen(
                     HistoryClearPrompt.summary(
                         totalCount = history.size,
                         filteredCount = filteredHistory.size,
-                        hasQuery = historyQuery.isNotBlank()
+                        hasFilter = isFilteringHistory
                     )
                 )
             },
@@ -736,7 +766,7 @@ fun SystemAndHistoryScreen(
                         HistoryClearPrompt.canDeleteFiltered(
                             totalCount = history.size,
                             filteredCount = filteredHistory.size,
-                            hasQuery = historyQuery.isNotBlank()
+                            hasFilter = isFilteringHistory
                         )
                     ) {
                         TextButton(
@@ -744,6 +774,7 @@ fun SystemAndHistoryScreen(
                                 showClearHistoryConfirm = false
                                 val ids = filteredHistory.map { it.id }
                                 historyQuery = ""
+                                historyDateFilter = HistoryDateFilter.ALL
                                 onDeleteHistoryEntries(ids)
                             },
                             modifier = Modifier.testTag("confirm_delete_filtered_history_button")
@@ -755,6 +786,7 @@ fun SystemAndHistoryScreen(
                         onClick = {
                             showClearHistoryConfirm = false
                             historyQuery = ""
+                            historyDateFilter = HistoryDateFilter.ALL
                             onClearHistory()
                         },
                         modifier = Modifier.testTag("confirm_clear_history_button")
