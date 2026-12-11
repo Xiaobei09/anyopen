@@ -89,13 +89,27 @@ class HistoryDateFilterTest {
     }
 
     @Test
-    fun `future rows stay in the today window`() {
+    fun `later today stays in the today window`() {
         val entries = listOf(entry(1, millis(2026, 12, 10, 13)))
 
         assertEquals(
             listOf(1L),
             ids(entries, HistoryDateFilter.TODAY, millis(2026, 12, 10, 12))
         )
+    }
+
+    @Test
+    fun `future days are excluded from every window`() {
+        val entries = listOf(
+            entry(1, millis(2026, 12, 10, 8)),
+            entry(2, millis(2026, 12, 11, 0)),
+            entry(3, millis(2026, 12, 11, 12))
+        )
+        val now = millis(2026, 12, 10, 12)
+
+        listOf(HistoryDateFilter.TODAY, HistoryDateFilter.WEEK, HistoryDateFilter.MONTH)
+            .forEach { filter -> assertEquals(listOf(1L), ids(entries, filter, now)) }
+        assertEquals(listOf(1L, 2L, 3L), ids(entries, HistoryDateFilter.ALL, now))
     }
 
     @Test

@@ -16,9 +16,11 @@ enum class HistoryDateFilter(val label: String) {
  * Limits history rows to the selected rolling calendar-day window.
  *
  * `今天` starts at local midnight and `近 7 天` / `近 30 天` include today plus
- * the previous six / twenty-nine days. The screen passes its minute clock in,
- * so crossing midnight moves the window without a restart. `Calendar` keeps
- * the module compatible with minSdk 24 without core-library desugaring.
+ * the previous six / twenty-nine days. Every window ends at the next local
+ * midnight, so records dated in the future cannot leak into a past window.
+ * The screen passes its minute clock in, so crossing midnight moves the window
+ * without a restart. `Calendar` keeps the module compatible with minSdk 24
+ * without core-library desugaring.
  */
 object HistoryDateFiltering {
 
@@ -30,7 +32,8 @@ object HistoryDateFiltering {
     ): List<OpenHistoryEntity> {
         if (filter == HistoryDateFilter.ALL || entries.isEmpty()) return entries
         val windowStart = windowStart(filter, nowMillis, timeZone)
-        return entries.filter { it.timestamp >= windowStart }
+        val windowEnd = windowEnd(nowMillis, timeZone)
+        return entries.filter { it.timestamp >= windowStart && it.timestamp < windowEnd }
     }
 
     /** Copy shown when the current query / date window has no rows. */
@@ -62,6 +65,18 @@ object HistoryDateFiltering {
             HistoryDateFilter.WEEK -> calendar.add(Calendar.DAY_OF_YEAR, -6)
             HistoryDateFilter.MONTH -> calendar.add(Calendar.DAY_OF_YEAR, -29)
             HistoryDateFilter.ALL -> return Long.MIN_VALUE
+        }
+        return calendar.timeInMillis
+    }
+
+    private fun windowEnd(nowMillis: Long, timeZone: TimeZone): Long {
+        val calendar = Calendar.getInstance(timeZone).apply {
+            timeInMillis = nowMillis
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            add(Calendar.DAY_OF_YEAR, 1)
         }
         return calendar.timeInMillis
     }
