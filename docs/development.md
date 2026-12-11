@@ -133,6 +133,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 应用库绑定规则筛选 | 3c1f791 | 应用库「添加到打开方式」面板新增规则搜索与「只看已加入」筛选；可按规则名、匹配内容与分类标签搜索，停用规则显示「已停用」；`RuleAssignmentFilterTest` 覆盖搜索、已加入过滤、精确包名与组合，`RuleQueryFilterTest` 增至 8 例 |
 | 规则详情全部命中 | 7805847 | 「最近命中」显示该规则命中总数与最近 3 条，超过 3 条时提供「查看全部」底部面板；最近列表与完整列表共用同一行组件，复制/重开入口一致；`RuleHistoryHits.allFor` 返回未截断列表，`RuleHistoryHitsTest` 增至 9 例 |
 | 外观模式 | 78759ba | 「接管与测试」新增跟随系统/浅色/深色切换；选择持久化到 SharedPreferences，重启与进程重建后仍生效；切换时同步更新状态栏/导航栏图标反色；`ThemeModeTest` 覆盖三种模式解析与非法存储值回退 |
+| 规则最近使用提示 | 6b15177 | 「按最近使用」排序与卡片提示共用 `RuleUsage`：新记录按规则 ID 归属，旧记录在规则名唯一时回填，规则改名后仍按 ID 计数；命中过的规则卡片显示「最近使用 · 3 小时前」式相对时间并每分钟刷新；`RuleUsageTest` 6 例、`RuleUsageLabelTest` 6 例 |
 
 ## 测试基线
 
