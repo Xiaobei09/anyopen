@@ -77,6 +77,7 @@ import com.rt334.anyopen.engine.NativeHandlerInfo
 import com.rt334.anyopen.engine.RouterRequestIdentity
 import com.rt334.anyopen.ui.components.AppIconView
 import com.rt334.anyopen.ui.components.AppPickerBottomSheet
+import com.rt334.anyopen.ui.RuleSourceAction
 import com.rt334.anyopen.ui.components.MonoBadge
 import com.rt334.anyopen.ui.theme.AnyOpenTheme
 import com.rt334.anyopen.ui.theme.MonoTagStyle
@@ -730,13 +731,16 @@ private fun OpenRouterOverlay(
                             matchedRuleId = existingBest.id
                             existingBest.id
                         } else {
-                            // Create a dedicated rule for this extension/scheme/MIME
+                            // Create a dedicated rule for this extension/scheme/MIME.
+                            // Remember it for the action the content arrived with, so the
+                            // next share/open hits this rule instead of creating a duplicate.
+                            val ruleSourceAction = RuleSourceAction.forIncomingAction(incoming.action)
                             val newRule = when {
                                 incoming.extension.isNotEmpty() -> OpenRuleEntity(
                                     name = ".${incoming.extension.uppercase()} 文件",
                                     matchCategory = MatchCategory.EXTENSION.name,
                                     matchPattern = incoming.extension,
-                                    sourceAction = "ACTION_VIEW",
+                                    sourceAction = ruleSourceAction,
                                     overrideMimeType = effectiveOverrideMime,
                                     forwardActionMode = effectiveForwardMode.name,
                                     iconKey = "file"
@@ -745,7 +749,7 @@ private fun OpenRouterOverlay(
                                     name = "${incoming.host} 链接",
                                     matchCategory = MatchCategory.URL_SCHEME.name,
                                     matchPattern = incoming.host,
-                                    sourceAction = "ACTION_VIEW",
+                                    sourceAction = ruleSourceAction,
                                     overrideMimeType = effectiveOverrideMime,
                                     forwardActionMode = effectiveForwardMode.name,
                                     iconKey = "link"
@@ -754,7 +758,7 @@ private fun OpenRouterOverlay(
                                     name = "${incoming.mimeType} 打开方式",
                                     matchCategory = MatchCategory.MIME_TYPE.name,
                                     matchPattern = incoming.mimeType,
-                                    sourceAction = "ANY",
+                                    sourceAction = ruleSourceAction,
                                     overrideMimeType = effectiveOverrideMime,
                                     forwardActionMode = effectiveForwardMode.name,
                                     iconKey = "file"

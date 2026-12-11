@@ -95,6 +95,7 @@ import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.RuleConflictDetector
 import com.rt334.anyopen.engine.RulePatternPresets
 import com.rt334.anyopen.engine.RulePatternValidation
+import com.rt334.anyopen.ui.RuleSourceAction
 import com.rt334.anyopen.ui.theme.MonoTagStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -602,7 +603,9 @@ fun RuleEditorSheet(
     var name by rememberSaveable { mutableStateOf(existingRule?.name ?: initialName) }
     var category by rememberSaveable { mutableStateOf(existingRule?.categoryEnum() ?: initialCategory) }
     var pattern by rememberSaveable { mutableStateOf(existingRule?.matchPattern ?: initialPattern) }
-    var sourceAction by rememberSaveable { mutableStateOf(existingRule?.sourceAction ?: "ANY") }
+    var sourceAction by rememberSaveable {
+        mutableStateOf(existingRule?.sourceAction ?: RuleSourceAction.forCategory(initialCategory))
+    }
     var overrideMime by rememberSaveable { mutableStateOf(existingRule?.overrideMimeType ?: "") }
     var forwardMode by rememberSaveable { mutableStateOf(existingRule?.forwardModeEnum() ?: ForwardActionMode.KEEP_ORIGINAL) }
     var autoLaunch by rememberSaveable { mutableStateOf(existingRule?.autoLaunch ?: false) }
@@ -682,8 +685,8 @@ fun RuleEditorSheet(
                         selected = category == cat,
                         onClick = {
                             category = cat
+                            sourceAction = RuleSourceAction.afterCategoryChange(cat, sourceAction)
                             if (cat == MatchCategory.SHARE_ACTION) {
-                                sourceAction = "ACTION_SEND"
                                 if (pattern.isBlank()) pattern = "*/*"
                             } else if (cat == MatchCategory.URL_SCHEME && pattern.isBlank()) {
                                 pattern = "https"
@@ -903,7 +906,7 @@ fun RuleEditorSheet(
                             name,
                             category,
                             pattern,
-                            sourceAction,
+                            RuleSourceAction.forSave(category, sourceAction),
                             overrideMime,
                             forwardMode,
                             autoLaunch,
