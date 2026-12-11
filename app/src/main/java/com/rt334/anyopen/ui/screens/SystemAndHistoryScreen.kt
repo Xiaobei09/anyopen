@@ -75,6 +75,7 @@ import com.rt334.anyopen.ui.HistoryEntryActions
 import com.rt334.anyopen.ui.HistoryFoldState
 import com.rt334.anyopen.ui.HistoryQueryFilter
 import com.rt334.anyopen.ui.HistoryRuleDraftBuilder
+import com.rt334.anyopen.ui.HistoryRuleResolver
 import com.rt334.anyopen.ui.components.AppIconView
 import com.rt334.anyopen.ui.components.MonoBadge
 import com.rt334.anyopen.ui.theme.MonoTagStyle
@@ -686,7 +687,8 @@ fun SystemAndHistoryScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "已交由 ${entry.targetAppName} 打开 · ${entry.matchedRuleName}",
+                                text = "已交由 ${entry.targetAppName} 打开 · " +
+                                    HistoryRuleResolver.displayName(entry, ruleNamesById),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -877,7 +879,7 @@ fun SystemAndHistoryScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "命中规则：${entry.matchedRuleName}",
+                        text = "命中规则：${HistoryRuleResolver.displayName(entry, ruleNamesById)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

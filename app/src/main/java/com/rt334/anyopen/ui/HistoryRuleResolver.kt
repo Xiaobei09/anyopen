@@ -26,4 +26,19 @@ object HistoryRuleResolver {
             ?.rule
             ?.id
     }
+
+    /**
+     * Rule name shown in the history row and detail. Linked rules use their
+     * current name, matching the ID-based search and jump; deleted rules and
+     * legacy rows fall back to the name stored with the entry.
+     */
+    fun displayName(
+        entry: OpenHistoryEntity,
+        ruleNamesById: Map<Long, String>
+    ): String {
+        if (entry.matchedRuleId > 0) {
+            ruleNamesById[entry.matchedRuleId]?.let { return it }
+        }
+        return entry.matchedRuleName
+    }
 }

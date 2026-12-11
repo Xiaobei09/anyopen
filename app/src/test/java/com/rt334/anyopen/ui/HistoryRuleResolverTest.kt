@@ -66,4 +66,34 @@ class HistoryRuleResolverTest {
         assertNull(HistoryRuleResolver.resolve(entry(matchedRuleName = ""), listOf(rule(1, "网页链接"))))
         assertNull(HistoryRuleResolver.resolve(entry(), emptyList()))
     }
+
+    @Test
+    fun `display name follows the linked rule after a rename`() {
+        val displayName = HistoryRuleResolver.displayName(
+            entry(matchedRuleName = "旧名称", matchedRuleId = 3),
+            mapOf(3L to "新的名称")
+        )
+
+        assertEquals("新的名称", displayName)
+    }
+
+    @Test
+    fun `display name keeps the stored name when the linked rule is gone`() {
+        val displayName = HistoryRuleResolver.displayName(
+            entry(matchedRuleName = "旧名称", matchedRuleId = 4),
+            mapOf(3L to "新的名称")
+        )
+
+        assertEquals("旧名称", displayName)
+    }
+
+    @Test
+    fun `legacy entry keeps its stored display name`() {
+        val displayName = HistoryRuleResolver.displayName(
+            entry(),
+            mapOf(1L to "新的名称")
+        )
+
+        assertEquals("网页链接", displayName)
+    }
 }
