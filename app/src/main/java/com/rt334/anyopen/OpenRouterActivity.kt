@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -110,9 +111,10 @@ class OpenRouterActivity : ComponentActivity() {
         handleIntent(intent)
 
         val app = application as AnyOpenApplication
+        val themeMode = app.themeModeStore.load()
 
         setContent {
-            AnyOpenTheme {
+            AnyOpenTheme(darkTheme = themeMode.resolveDark(isSystemInDarkTheme())) {
                 val incoming = incomingState.value
                 if (incoming != null) {
                     OpenRouterOverlay(
