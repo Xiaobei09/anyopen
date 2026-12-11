@@ -237,6 +237,12 @@ class AnyOpenViewModel(
         }
     }
 
+    fun deleteHistoryEntries(ids: List<Long>) {
+        viewModelScope.launch {
+            repository.deleteHistoryEntries(ids)
+        }
+    }
+
     class Factory(
         private val repository: AnyOpenRepository,
         private val appScanner: InstalledAppScanner,

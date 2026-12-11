@@ -544,6 +544,9 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                 },
                                 onClearHistory = { viewModel.clearHistory() },
                                 onDeleteHistoryEntry = { viewModel.deleteHistoryEntry(it.id) },
+                                onDeleteHistoryEntries = { ids ->
+                                    viewModel.deleteHistoryEntries(ids)
+                                },
                                 onCreateRuleFromHistory = { entry ->
                                     openCreateRuleSheet(RuleEditorSeed.forHistory(entry))
                                 },

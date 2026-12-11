@@ -192,4 +192,7 @@ interface AnyOpenDao {
 
     @Query("DELETE FROM open_history WHERE id = :id")
     suspend fun deleteHistoryById(id: Long)
+
+    @Query("DELETE FROM open_history WHERE id IN (:ids)")
+    suspend fun deleteHistoryByIds(ids: List<Long>)
 }

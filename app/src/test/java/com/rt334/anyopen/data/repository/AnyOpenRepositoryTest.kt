@@ -250,6 +250,30 @@ class AnyOpenRepositoryTest {
     }
 
     @Test
+    fun `deleting selected history entries keeps the rest`() = runTest {
+        val dao = db.anyOpenDao()
+        dao.insertHistory(historyEntry(0))
+        val first = dao.insertHistory(historyEntry(1))
+        dao.insertHistory(historyEntry(2))
+        val second = dao.insertHistory(historyEntry(3))
+
+        repository.deleteHistoryEntries(listOf(first, second))
+
+        val remaining = repository.openHistory.first().map { it.displayName }
+        assertEquals(listOf("entry-2", "entry-0"), remaining)
+    }
+
+    @Test
+    fun `deleting no history entries changes nothing`() = runTest {
+        val dao = db.anyOpenDao()
+        dao.insertHistory(historyEntry(0))
+
+        repository.deleteHistoryEntries(emptyList())
+
+        assertEquals(1, repository.openHistory.first().size)
+    }
+
+    @Test
     fun `default target toggle leaves exactly one default`() = runTest {
         val ruleId = repository.createRule(customRule("defaults"))
         val first = repository.addAppToRule(ruleId, "com.example.one", setAsDefault = true)

@@ -8,6 +8,16 @@ package com.rt334.anyopen.ui
  */
 object HistoryClearPrompt {
 
+    /**
+     * The filtered bulk delete is only offered when the search actually narrows
+     * the list: deleting every visible entry is the same as clearing all, and an
+     * empty hit set has nothing to delete.
+     */
+    fun canDeleteFiltered(totalCount: Int, filteredCount: Int, hasQuery: Boolean): Boolean =
+        hasQuery && filteredCount in 1 until totalCount
+
+    fun deleteFilteredLabel(count: Int): String = "只删命中 $count 条"
+
     fun summary(totalCount: Int, filteredCount: Int, hasQuery: Boolean): String {
         val tail = "且无法恢复。"
         return if (hasQuery && filteredCount < totalCount) {

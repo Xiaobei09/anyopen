@@ -1,6 +1,8 @@
 package com.rt334.anyopen.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HistoryClearPromptTest {
@@ -43,5 +45,18 @@ class HistoryClearPromptTest {
             "将删除全部 4 条历史记录，且无法恢复。",
             HistoryClearPrompt.summary(totalCount = 4, filteredCount = 1, hasQuery = false)
         )
+    }
+
+    @Test
+    fun `filtered delete is offered only when the query narrows the list`() {
+        assertTrue(HistoryClearPrompt.canDeleteFiltered(5, 2, hasQuery = true))
+        assertFalse(HistoryClearPrompt.canDeleteFiltered(5, 5, hasQuery = true))
+        assertFalse(HistoryClearPrompt.canDeleteFiltered(5, 0, hasQuery = true))
+        assertFalse(HistoryClearPrompt.canDeleteFiltered(5, 2, hasQuery = false))
+    }
+
+    @Test
+    fun `filtered delete label includes the hit count`() {
+        assertEquals("只删命中 2 条", HistoryClearPrompt.deleteFilteredLabel(2))
     }
 }

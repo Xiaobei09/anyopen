@@ -86,6 +86,7 @@ fun SystemAndHistoryScreen(
     onReopenHistoryEntry: (OpenHistoryEntity) -> Unit,
     onClearHistory: () -> Unit,
     onDeleteHistoryEntry: (OpenHistoryEntity) -> Unit,
+    onDeleteHistoryEntries: (List<Long>) -> Unit,
     onCreateRuleFromHistory: (OpenHistoryEntity) -> Unit,
     onOpenRuleById: (Long) -> Unit,
     onExportRules: () -> Unit,
@@ -581,15 +582,36 @@ fun SystemAndHistoryScreen(
                 )
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        showClearHistoryConfirm = false
-                        historyQuery = ""
-                        onClearHistory()
-                    },
-                    modifier = Modifier.testTag("confirm_clear_history_button")
-                ) {
-                    Text("清空")
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (
+                        HistoryClearPrompt.canDeleteFiltered(
+                            totalCount = history.size,
+                            filteredCount = filteredHistory.size,
+                            hasQuery = historyQuery.isNotBlank()
+                        )
+                    ) {
+                        TextButton(
+                            onClick = {
+                                showClearHistoryConfirm = false
+                                val ids = filteredHistory.map { it.id }
+                                historyQuery = ""
+                                onDeleteHistoryEntries(ids)
+                            },
+                            modifier = Modifier.testTag("confirm_delete_filtered_history_button")
+                        ) {
+                            Text(HistoryClearPrompt.deleteFilteredLabel(filteredHistory.size))
+                        }
+                    }
+                    TextButton(
+                        onClick = {
+                            showClearHistoryConfirm = false
+                            historyQuery = ""
+                            onClearHistory()
+                        },
+                        modifier = Modifier.testTag("confirm_clear_history_button")
+                    ) {
+                        Text("全部清空")
+                    }
                 }
             },
             dismissButton = {
