@@ -118,6 +118,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 历史命中规则按 ID 关联 | 47245ac | 数据库版本升至 v3，迁移仅为 `open_history` 增加 `matchedRuleId INTEGER NOT NULL DEFAULT 0`；历史详情跳转与规则详情「最近命中」优先按 ID，规则重名或改名后不再跳错或串记录，旧记录按名称回退；`HistoryRuleResolverTest` 6 例、`RuleHistoryHitsTest` 6 例、`AnyOpenDatabaseMigrationTest` 3 例 |
 | 规则列表直接启停 | 773f805 | 规则卡片右侧新增启停开关，无需进入详情；停用后保留全部配置并立即退出匹配，卡片「已停用」标识、筛选与详情开关同步；纯 UI，无逻辑分支可断言 |
 | 规则列表排序 | 2ea01f2 | 支持默认顺序、按名称（中文按拼音）与按分类（分类内再按名称）排序；排序在分类筛选、关键词搜索与停用筛选之后生效，选择在旋转屏幕或进程重建后保留；`RuleSortingTest` 覆盖默认顺序保持、拼音、英文大小写、分类分组与空输入 |
+| 历史命中批量删除 | 9971ba5 | 历史搜索命中时，清空确认框提供「只删命中 N 条」，仅删除当前筛选结果并保留其余历史，删除后清空搜索词；无搜索、无命中或全部命中时不显示该入口；`HistoryClearPromptTest` 覆盖入口条件与文案，`AnyOpenRepositoryTest` 覆盖只删所选与空列表 |
 
 ## 测试基线
 
@@ -125,5 +126,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：215 个（IntentEngine 13、RouterRequestIdentity 5、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 27、RuleBackup 10、DatabaseMigration 3、InstalledAppScanner 2、AppLabelOrder 4、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryRuleDraft 11、RuleEditorSeed 5、RuleHistoryHits 6、HistoryRuleResolver 6、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 7、RulePatternValidation 13、HistoryClearPrompt 5、RuleVisibilityFilter 5、BackupImportSummary 7、TargetRemovalPrompt 6、AppLibrarySummary 9、RuleSorting 5）
+- 单元测试：219 个（IntentEngine 13、RouterRequestIdentity 5、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 29、RuleBackup 10、DatabaseMigration 3、InstalledAppScanner 2、AppLabelOrder 4、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryRuleDraft 11、RuleEditorSeed 5、RuleHistoryHits 6、HistoryRuleResolver 6、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 7、RulePatternValidation 13、HistoryClearPrompt 7、RuleVisibilityFilter 5、BackupImportSummary 7、TargetRemovalPrompt 6、AppLibrarySummary 9、RuleSorting 5）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
