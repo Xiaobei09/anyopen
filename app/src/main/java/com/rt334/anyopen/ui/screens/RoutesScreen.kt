@@ -106,10 +106,12 @@ fun RoutesScreen(
     var selectedFilter by rememberSaveable { mutableStateOf(RouteFilter.ALL) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var onlyDisabled by rememberSaveable { mutableStateOf(false) }
+    var onlyUnbound by rememberSaveable { mutableStateOf(false) }
     var sortOrder by rememberSaveable { mutableStateOf(RuleSort.DEFAULT) }
     var sortMenuOpen by rememberSaveable { mutableStateOf(false) }
 
     val hasDisabledRules = remember(rules) { rules.any { !it.rule.enabled } }
+    val hasUnboundRules = remember(rules) { rules.any { it.targets.isEmpty() } }
 
     val appLabelMap = remember(installedApps) {
         installedApps.associate { it.packageName to it.label }
@@ -120,6 +122,7 @@ fun RoutesScreen(
         selectedFilter,
         searchQuery,
         onlyDisabled,
+        onlyUnbound,
         sortOrder,
         appLabelMap
     ) {
@@ -132,8 +135,9 @@ fun RoutesScreen(
             RouteFilter.SHARE -> rules.filter { it.rule.categoryEnum() == MatchCategory.SHARE_ACTION }
         }
         val byQuery = RuleQueryFilter.filter(byCategory, searchQuery, appLabelMap)
+        val byEnabled = RuleVisibilityFilter.filter(byQuery, onlyDisabled)
         RuleSorting.sort(
-            RuleVisibilityFilter.filter(byQuery, onlyDisabled),
+            RuleVisibilityFilter.filterUnbound(byEnabled, onlyUnbound),
             sortOrder
         )
     }
@@ -303,6 +307,16 @@ fun RoutesScreen(
                         modifier = Modifier.testTag("route_filter_disabled")
                     )
                 }
+                // Same rule as above: binding the last app must not hide an
+                // active filter.
+                if (hasUnboundRules || onlyUnbound) {
+                    FilterChip(
+                        selected = onlyUnbound,
+                        onClick = { onlyUnbound = !onlyUnbound },
+                        label = { Text("未绑定应用") },
+                        modifier = Modifier.testTag("route_filter_unbound")
+                    )
+                }
             }
         }
 
@@ -394,6 +408,8 @@ fun RoutesScreen(
                         Text(
                             text = when {
                                 searchQuery.isNotBlank() -> "没有匹配「${searchQuery.trim()}」的规则"
+                                onlyUnbound && onlyDisabled -> "当前筛选下没有既停用又未绑定的规则"
+                                onlyUnbound -> "当前筛选下没有未绑定应用的规则"
                                 onlyDisabled -> "当前筛选下没有已停用的规则"
                                 else -> "当前筛选下暂无打开方式规则"
                             },
@@ -404,6 +420,8 @@ fun RoutesScreen(
                         Text(
                             text = when {
                                 searchQuery.isNotBlank() -> "换个关键词，或清空搜索查看全部规则。"
+                                onlyUnbound && onlyDisabled -> "停用且未绑定应用的规则会出现在这里。"
+                                onlyUnbound -> "所有规则都已绑定应用，或换个筛选看看。"
                                 onlyDisabled -> "在规则列表或详情中停用规则后，可在这里快速找到它们。"
                                 else -> "你可以切换到「全部」为预设分类绑定应用，或新建专属规则。"
                             },

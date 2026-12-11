@@ -13,4 +13,11 @@ object RuleVisibilityFilter {
 
     fun filter(rules: List<RuleWithTargets>, onlyDisabled: Boolean): List<RuleWithTargets> =
         if (onlyDisabled) rules.filter { !it.rule.enabled } else rules
+
+    /**
+     * Keeps rules that still need a target app. Presets start unbound, so this
+     * gives the list a setup checklist without changing the default view.
+     */
+    fun filterUnbound(rules: List<RuleWithTargets>, onlyUnbound: Boolean): List<RuleWithTargets> =
+        if (onlyUnbound) rules.filter { it.targets.isEmpty() } else rules
 }
