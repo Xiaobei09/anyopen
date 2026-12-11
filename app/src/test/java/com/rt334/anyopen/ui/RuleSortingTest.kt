@@ -72,4 +72,44 @@ class RuleSortingTest {
             RuleSorting.sort(emptyList(), RuleSort.CATEGORY, Locale.CHINA).isEmpty()
         )
     }
+
+    @Test
+    fun `category groups keep enum order and sort inside`() {
+        val extensionBeta = rule(30, MatchCategory.EXTENSION, "beta", name = "Beta")
+        val extensionAlpha = rule(31, MatchCategory.EXTENSION, "alpha", name = "Alpha")
+        val mime = rule(32, MatchCategory.MIME_TYPE, "image/*", name = "MIME")
+        val share = rule(33, MatchCategory.SHARE_ACTION, "text/plain", name = "Share")
+        val url = rule(34, MatchCategory.URL_SCHEME, "https", name = "URL")
+
+        val groups = RuleSorting.groupByCategory(
+            listOf(share, url, mime, extensionBeta, extensionAlpha),
+            Locale.US
+        )
+
+        assertEquals(
+            listOf(
+                MatchCategory.EXTENSION,
+                MatchCategory.MIME_TYPE,
+                MatchCategory.URL_SCHEME,
+                MatchCategory.SHARE_ACTION
+            ),
+            groups.map { it.category }
+        )
+        assertEquals(listOf("Alpha", "Beta"), groups[0].rules.map { it.rule.name })
+        assertEquals(listOf("MIME"), groups[1].rules.map { it.rule.name })
+        assertEquals(listOf("URL"), groups[2].rules.map { it.rule.name })
+        assertEquals(listOf("Share"), groups[3].rules.map { it.rule.name })
+    }
+
+    @Test
+    fun `category grouping skips empty categories and empty input`() {
+        assertTrue(RuleSorting.groupByCategory(emptyList(), Locale.CHINA).isEmpty())
+
+        val onlyMime = RuleSorting.groupByCategory(
+            listOf(rule(40, MatchCategory.MIME_TYPE, "image/*", name = "图片")),
+            Locale.CHINA
+        )
+        assertEquals(1, onlyMime.size)
+        assertEquals(MatchCategory.MIME_TYPE, onlyMime.single().category)
+    }
 }

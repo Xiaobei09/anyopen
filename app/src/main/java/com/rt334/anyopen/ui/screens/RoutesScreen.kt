@@ -413,6 +413,39 @@ fun RoutesScreen(
                     }
                 }
             }
+        } else if (sortOrder == RuleSort.CATEGORY) {
+            RuleSorting.groupByCategory(filteredRules).forEach { group ->
+                item(key = "category_header_${group.category.name}") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 4.dp, end = 4.dp, top = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = group.category.labelZh,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "${group.rules.size} 条",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                items(group.rules, key = { it.rule.id }) { item ->
+                    RouteRuleCard(
+                        ruleWithTargets = item,
+                        appLabelMap = appLabelMap,
+                        appScanner = appScanner,
+                        onClick = { onOpenRuleDetail(item.rule.id) },
+                        onQuickAddApp = { onQuickAddAppToRule(item) },
+                        onToggleEnabled = { enabled -> onToggleRuleEnabled(item, enabled) }
+                    )
+                }
+            }
         } else {
             items(filteredRules, key = { it.rule.id }) { item ->
                 RouteRuleCard(
