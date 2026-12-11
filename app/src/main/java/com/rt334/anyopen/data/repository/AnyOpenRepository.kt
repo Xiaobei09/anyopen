@@ -14,6 +14,11 @@ import com.rt334.anyopen.engine.RuleCopyNaming
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+data class BackupImportPlan(
+    val uniqueRules: List<BackupRule>,
+    val duplicates: Int
+)
+
 class AnyOpenRepository(
     private val dao: AnyOpenDao,
     private val presetSeedStore: PresetSeedStore
@@ -124,6 +129,28 @@ class AnyOpenRepository(
         dao.moveTargetOrder(ruleId, targetId, offset)
 
     /**
+     * Splits a decoded backup into rules that would be inserted and rules that
+     * already exist with identical content (including ordered targets) or repeat
+     * an earlier entry in the same backup file. Both the preview dialog and the
+     * real import use this policy, so the counts cannot drift.
+     */
+    suspend fun planImport(rules: List<BackupRule>): BackupImportPlan {
+        val fingerprints = dao.getAllRulesWithTargetsOnce()
+            .map { it.fingerprint() }
+            .toMutableSet()
+        val uniqueRules = ArrayList<BackupRule>(rules.size)
+        var duplicates = 0
+        rules.forEach { backup ->
+            if (fingerprints.add(backup.fingerprint())) {
+                uniqueRules += backup
+            } else {
+                duplicates++
+            }
+        }
+        return BackupImportPlan(uniqueRules = uniqueRules, duplicates = duplicates)
+    }
+
+    /**
      * Appends every backup rule as a custom rule. Imported rules never become
      * presets, so deleting them cannot resurrect the built-in set. Rules that
      * already exist with identical content (including ordered targets) are
@@ -134,13 +161,8 @@ class AnyOpenRepository(
      * @return how many rules were inserted.
      */
     suspend fun importRules(rules: List<BackupRule>): Int {
-        val fingerprints = dao.getAllRulesWithTargetsOnce()
-            .map { it.fingerprint() }
-            .toMutableSet()
-        var imported = 0
-        rules.forEach { backup ->
-            if (!fingerprints.add(backup.fingerprint())) return@forEach
-
+        val plan = planImport(rules)
+        plan.uniqueRules.forEach { backup ->
             val rule = OpenRuleEntity(
                 name = backup.name,
                 matchCategory = backup.category,
@@ -165,9 +187,8 @@ class AnyOpenRepository(
                 )
             }
             dao.insertRuleWithTargets(rule, targets)
-            imported++
         }
-        return imported
+        return plan.uniqueRules.size
     }
 
     suspend fun updateTargetOverrides(

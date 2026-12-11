@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -40,6 +41,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -66,6 +68,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.rt334.anyopen.data.backup.BackupDecodeResult
+import com.rt334.anyopen.data.backup.BackupImportPreview
 import com.rt334.anyopen.data.backup.BackupImportSummary
 import com.rt334.anyopen.data.backup.RuleBackupCodec
 import com.rt334.anyopen.data.model.MatchCategory
@@ -104,6 +108,11 @@ private data class TopLevelDestination(
     val label: String,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
+)
+
+private data class PendingImport(
+    val decoded: BackupDecodeResult,
+    val duplicates: Int
 )
 
 private val TopLevelDestinations = listOf(
@@ -153,6 +162,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
         mutableStateOf(RuleEditorSeed())
     }
     var quickAddRuleId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var pendingImport by remember { mutableStateOf<PendingImport?>(null) }
     val quickAddRuleTarget = remember(rules, quickAddRuleId) {
         quickAddRuleId?.let { id -> rules.firstOrNull { it.rule.id == id } }
     }
@@ -160,6 +170,32 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
     fun openCreateRuleSheet(seed: RuleEditorSeed) {
         ruleEditorSeed = seed
         showCreateRuleSheet = true
+    }
+
+    fun restoreAliases(decoded: BackupDecodeResult): Int {
+        var restored = 0
+        SystemEntryAlias.entries.forEach { alias ->
+            val enabled = decoded.aliases[alias.name] ?: return@forEach
+            viewModel.toggleSystemAlias(alias, enabled)
+            restored++
+        }
+        return restored
+    }
+
+    fun applyImport(decoded: BackupDecodeResult) {
+        val restoredAliases = restoreAliases(decoded)
+        viewModel.importRules(decoded.rules) { count ->
+            Toast.makeText(
+                context,
+                BackupImportSummary.message(
+                    imported = count,
+                    duplicates = decoded.rules.size - count,
+                    invalid = decoded.skippedEntries,
+                    aliasesRestored = restoredAliases
+                ),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
     LifecycleResumeEffect(Unit) {
@@ -229,17 +265,6 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                             ?.let(RuleBackupCodec::decodeWithReport)
                     }.getOrNull()
                 }
-                val restoredAliases = if (decoded != null) {
-                    var restored = 0
-                    SystemEntryAlias.entries.forEach { alias ->
-                        val enabled = decoded.aliases[alias.name] ?: return@forEach
-                        viewModel.toggleSystemAlias(alias, enabled)
-                        restored++
-                    }
-                    restored
-                } else {
-                    0
-                }
                 when {
                     decoded == null -> Toast.makeText(
                         context,
@@ -248,6 +273,7 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                     ).show()
 
                     decoded.rules.isEmpty() -> {
+                        val restoredAliases = restoreAliases(decoded)
                         val aliasSuffix = if (restoredAliases > 0) {
                             "，已恢复 $restoredAliases 个接管入口"
                         } else {
@@ -261,18 +287,11 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                     }
 
-                    else -> viewModel.importRules(decoded.rules) { count ->
-                        val duplicates = decoded.rules.size - count
-                        Toast.makeText(
-                            context,
-                            BackupImportSummary.message(
-                                imported = count,
-                                duplicates = duplicates,
-                                invalid = decoded.skippedEntries,
-                                aliasesRestored = restoredAliases
-                            ),
-                            Toast.LENGTH_SHORT
-                        ).show()
+                    else -> viewModel.previewImportRules(decoded.rules) { duplicates ->
+                        pendingImport = PendingImport(
+                            decoded = decoded,
+                            duplicates = duplicates
+                        )
                     }
                 }
             }
@@ -693,6 +712,45 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                     activityName = act
                 )
                 quickAddRuleId = null
+            }
+        )
+    }
+
+    pendingImport?.let { pending ->
+        val aliasesToRestore = SystemEntryAlias.entries.count { alias ->
+            pending.decoded.aliases.containsKey(alias.name)
+        }
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text("导入规则备份") },
+            text = {
+                Text(
+                    BackupImportPreview.summary(
+                        importable = pending.decoded.rules.size - pending.duplicates,
+                        duplicates = pending.duplicates,
+                        invalid = pending.decoded.skippedEntries,
+                        aliasesToRestore = aliasesToRestore
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingImport = null
+                        applyImport(pending.decoded)
+                    },
+                    modifier = Modifier.testTag("confirm_import_rules")
+                ) {
+                    Text("导入")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { pendingImport = null },
+                    modifier = Modifier.testTag("cancel_import_rules")
+                ) {
+                    Text("取消")
+                }
             }
         )
     }

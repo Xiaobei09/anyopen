@@ -209,6 +209,12 @@ class AnyOpenViewModel(
         }
     }
 
+    fun previewImportRules(rules: List<BackupRule>, onDuplicates: (Int) -> Unit) {
+        viewModelScope.launch {
+            onDuplicates(repository.planImport(rules).duplicates)
+        }
+    }
+
     fun restoreDefaultPresets(onRestored: (Int) -> Unit = {}) {
         viewModelScope.launch {
             onRestored(repository.restoreMissingPresets())

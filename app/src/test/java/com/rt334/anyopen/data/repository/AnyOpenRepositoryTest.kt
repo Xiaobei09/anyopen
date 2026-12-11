@@ -419,6 +419,29 @@ class AnyOpenRepositoryTest {
     }
 
     @Test
+    fun `import preview counts existing and repeated duplicates without writing`() = runTest {
+        val existing = BackupRule(
+            name = "已存在规则",
+            category = MatchCategory.EXTENSION.name,
+            pattern = "md"
+        )
+        val fresh = BackupRule(
+            name = "新规则",
+            category = MatchCategory.URL_SCHEME.name,
+            pattern = "magnet"
+        )
+
+        assertEquals(1, repository.importRules(listOf(existing)))
+
+        val plan = repository.planImport(listOf(existing, fresh, fresh))
+
+        assertEquals(1, plan.uniqueRules.size)
+        assertEquals("新规则", plan.uniqueRules.single().name)
+        assertEquals(2, plan.duplicates)
+        assertEquals(1, repository.getAllRulesOnce().size)
+    }
+
+    @Test
     fun `importing the same backup after disabling a rule is still skipped`() = runTest {
         val backup = listOf(
             BackupRule(
