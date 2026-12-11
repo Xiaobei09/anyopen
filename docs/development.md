@@ -126,6 +126,8 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 未绑定应用筛选 | 4d174cb | 规则列表新增「未绑定应用」筛选，可与分类、关键词、只看已停用叠加；绑定最后一个应用后筛选仍可见可关闭，不会留下不可见状态；空态按单一/组合筛选给出对应文案；`RuleVisibilityFilterTest` 增至 8 例 |
 | 按最近使用排序 | 4b32e6e | 规则列表排序新增「按最近使用」：从历史记录中取每条规则最近一次命中时间倒序排列，未使用过的规则保持默认顺序；与其他筛选叠加，选择在旋转/重建后保留；`RuleSortingTest` 增至 10 例，覆盖时间倒序、未使用保持与时间并列稳定性 |
 | 匹配内容快捷示例 | e42b695 | 规则编辑器按当前分类展示常用匹配 token 芯片（md、image/*、https 等），点击追加到逗号分隔的匹配内容；与引擎共用 `MatchPatternTokens` 归一化，`MD`/`.md`/`md` 不会重复追加；`RulePatternPresetsTest` 覆盖分类示例、追加、去重与空 token |
+| 历史日期分组折叠 | 9f3a9be | 点击日期标题折叠/展开当天记录，折叠后保留「日期 (N)」标题；折叠状态按年+年内日序保存，跨午夜标签从今天变昨天仍对应同一天；`HistoryDateGroupingTest` 增至 11 例 |
+| 版本号按构建时间 | a9208a7 | versionName 改为 `1.0.MMDDHHMM`，versionCode 为年份尾数 + 时间戳，跨年仍递增且不超 32 位上限；支持 `-PversionStamp` 固定发布版本；「接管与测试」页底部显示当前版本；`BuildVersionTest` 校验格式与版本码后缀 |
 
 ## 测试基线
 
@@ -133,5 +135,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：240 个（IntentEngine 13、RouterRequestIdentity 5、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 30、RuleBackup 10、DatabaseMigration 3、InstalledAppScanner 2、AppLabelOrder 4、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryRuleDraft 11、RuleEditorSeed 5、RuleHistoryHits 6、HistoryRuleResolver 6、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 9、RulePatternValidation 13、HistoryClearPrompt 7、RuleVisibilityFilter 8、BackupImportSummary 7、BackupImportPreview 5、TargetRemovalPrompt 6、AppLibrarySummary 9、RuleSorting 10、RulePatternPresets 5）
+- 单元测试：243 个（IntentEngine 13、RouterRequestIdentity 5、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 30、RuleBackup 10、DatabaseMigration 3、InstalledAppScanner 2、AppLabelOrder 4、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryRuleDraft 11、RuleEditorSeed 5、RuleHistoryHits 6、HistoryRuleResolver 6、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 11、RulePatternValidation 13、HistoryClearPrompt 7、RuleVisibilityFilter 8、BackupImportSummary 7、BackupImportPreview 5、TargetRemovalPrompt 6、AppLibrarySummary 9、RuleSorting 10、RulePatternPresets 5、BuildVersion 1）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
