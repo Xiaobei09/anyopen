@@ -69,6 +69,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 30 | 规则详情的添加应用选择器、删除/目标移除确认与「单独配置转发参数」在旋转屏幕或进程重建后关闭；选择器搜索、系统应用开关、Activity 展开与手输包名，以及目标 MIME/转发草稿也会丢失 | 1be7351 | 26b67e4 | 手工：打开添加应用选择器输入搜索词并展开一个 Activity 后旋转，内容应保留；打开目标参数面板修改 MIME/转发方式后旋转，未保存草稿应保留（纯 UI 状态，无逻辑分支可断言） |
 | 31 | 系统打开弹窗已选的 MIME 强转、分享模式、添加应用面板与「永久记住」开关在旋转屏幕或进程重建后丢失；重建后 `LaunchedEffect` 还会主动清空已选参数 | 1be7351 | d1e6acc | `RouterRequestIdentityTest`（5 例：同一请求、不同 URI、不同动作、多附件顺序、分享文本）；手工：选择 MIME 强转并打开添加应用面板后旋转，选择与面板状态应保留 |
 | 32 | 规则列表卡片的「添加应用」选择器在旋转屏幕或进程重建后关闭；「接管与测试」的清空历史/恢复预设确认弹窗也会关闭 | 1be7351 | f57c936 | 手工：在规则列表点「添加应用」打开选择器后旋转，选择器应仍显示该规则；打开清空历史或恢复预设确认后旋转，确认弹窗应保留（纯 UI 状态，无逻辑分支可断言） |
+| 33 | 历史日期分组折叠后，搜索命中的记录仍藏在折叠的日期标题下，只看到「日期 (N)」而看不到结果 | 9f3a9be | 4493b86 | `HistoryFoldStateTest`（13 例：搜索强制展开、保留原折叠、批量切换）；手工：折叠全部日期后搜索，命中条目应直接可见，清空搜索后恢复折叠 |
 
 ## 加固与优化记录
 
@@ -128,6 +129,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 匹配内容快捷示例 | e42b695 | 规则编辑器按当前分类展示常用匹配 token 芯片（md、image/*、https 等），点击追加到逗号分隔的匹配内容；与引擎共用 `MatchPatternTokens` 归一化，`MD`/`.md`/`md` 不会重复追加；`RulePatternPresetsTest` 覆盖分类示例、追加、去重与空 token |
 | 历史日期分组折叠 | 9f3a9be | 点击日期标题折叠/展开当天记录，折叠后保留「日期 (N)」标题；折叠状态按年+年内日序保存，跨午夜标签从今天变昨天仍对应同一天；`HistoryDateGroupingTest` 增至 11 例 |
 | 版本号按构建时间 | a9208a7 | versionName 改为 `1.0.MMDDHHMM`，versionCode 为年份尾数 + 时间戳，跨年仍递增且不超 32 位上限；支持 `-PversionStamp` 固定发布版本；「接管与测试」页底部显示当前版本；`BuildVersionTest` 校验格式与版本码后缀 |
+| 历史分组批量折叠 | 4493b86 | 历史列表新增「全部折叠 / 全部展开」，一次处理所有可见日期；搜索时分组临时全部展开并显示命中条数，清空搜索后恢复原折叠状态；`HistoryFoldStateTest` 覆盖批量切换、搜索覆盖与折叠保留 |
 
 ## 测试基线
 
@@ -135,5 +137,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：243 个（IntentEngine 13、RouterRequestIdentity 5、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 30、RuleBackup 10、DatabaseMigration 3、InstalledAppScanner 2、AppLabelOrder 4、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryRuleDraft 11、RuleEditorSeed 5、RuleHistoryHits 6、HistoryRuleResolver 6、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 11、RulePatternValidation 13、HistoryClearPrompt 7、RuleVisibilityFilter 8、BackupImportSummary 7、BackupImportPreview 5、TargetRemovalPrompt 6、AppLibrarySummary 9、RuleSorting 10、RulePatternPresets 5、BuildVersion 1）
+- 单元测试：256 个（IntentEngine 13、RouterRequestIdentity 5、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 30、RuleBackup 10、DatabaseMigration 3、InstalledAppScanner 2、AppLabelOrder 4、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 7、HistoryEntryActions 10、HistoryRuleDraft 11、RuleEditorSeed 5、RuleHistoryHits 6、HistoryRuleResolver 6、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 11、RulePatternValidation 13、HistoryClearPrompt 7、RuleVisibilityFilter 8、BackupImportSummary 7、BackupImportPreview 5、TargetRemovalPrompt 6、AppLibrarySummary 9、RuleSorting 10、RulePatternPresets 5、BuildVersion 1、HistoryFoldState 13）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
