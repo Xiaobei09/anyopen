@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -112,17 +113,19 @@ fun RuleDetailScreen(
     var showAppPicker by rememberSaveable { mutableStateOf(false) }
     var showRuleEditor by rememberSaveable { mutableStateOf(false) }
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
+    var showAllHits by rememberSaveable { mutableStateOf(false) }
     var pendingTargetRemovalId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editingTargetId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     val appLabelMap = remember(installedApps) {
         installedApps.associate { it.packageName to it.label }
     }
-    val recentHits = remember(history, ruleWithTargets?.rule?.id, ruleWithTargets?.rule?.name) {
+    val allHits = remember(history, ruleWithTargets?.rule?.id, ruleWithTargets?.rule?.name) {
         ruleWithTargets?.let {
-            RuleHistoryHits.recentFor(it.rule.id, it.rule.name, history)
+            RuleHistoryHits.allFor(it.rule.id, it.rule.name, history)
         }.orEmpty()
     }
+    val recentHits = allHits.take(3)
     val historyTimeFormatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
 
     if (ruleWithTargets == null) {
@@ -589,86 +592,40 @@ fun RuleDetailScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "最近命中 (${recentHits.size})",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "该规则最近成功打开的记录",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                items(recentHits, key = { "recent_hit_${it.id}" }) { hit ->
-                    val copyableUri = remember(hit.uriString, hit.sourceAction) {
-                        HistoryEntryActions.copyText(hit)
-                    }
-                    val reopenableUri = remember(hit.uriString, hit.sourceAction) {
-                        HistoryEntryActions.reopenUri(hit)
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("rule_recent_hit_${hit.id}")
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = hit.displayName,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "已交由 ${hit.targetAppName} 打开",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = historyTimeFormatter.format(Date(hit.timestamp)),
-                                style = MonoTagStyle,
+                                text = "最近命中",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = if (allHits.size > recentHits.size) {
+                                    "共 ${allHits.size} 条 · 显示最近 ${recentHits.size} 条"
+                                } else {
+                                    "共 ${allHits.size} 条"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            if (copyableUri != null) {
-                                IconButton(
-                                    onClick = { onCopyHistoryEntry(hit) },
-                                    modifier = Modifier.testTag("rule_recent_hit_copy_${hit.id}")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.ContentCopy,
-                                        contentDescription = "复制原始 URI",
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                            if (reopenableUri != null) {
-                                IconButton(
-                                    onClick = { onReopenHistoryEntry(hit) },
-                                    modifier = Modifier.testTag("rule_recent_hit_reopen_${hit.id}")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                                        contentDescription = "再次选择应用打开",
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
+                        }
+                        if (allHits.size > recentHits.size) {
+                            TextButton(
+                                onClick = { showAllHits = true },
+                                modifier = Modifier.testTag("rule_recent_hits_view_all")
+                            ) {
+                                Text("查看全部")
                             }
                         }
                     }
+                }
+                items(recentHits, key = { "recent_hit_${it.id}" }) { hit ->
+                    HistoryHitRow(
+                        hit = hit,
+                        timeText = historyTimeFormatter.format(Date(hit.timestamp)),
+                        tagPrefix = "rule_recent_hit",
+                        onCopy = { onCopyHistoryEntry(hit) },
+                        onReopen = { onReopenHistoryEntry(hit) }
+                    )
                 }
             }
         }
@@ -778,6 +735,122 @@ fun RuleDetailScreen(
                 editingTargetId = null
             }
         )
+    }
+
+    if (showAllHits) {
+        ModalBottomSheet(onDismissRequest = { showAllHits = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+            ) {
+                Text(
+                    text = "全部命中记录（${allHits.size}）",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = "「${rule.name}」最近成功打开的记录",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 200.dp, max = 480.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(allHits, key = { it.id }) { hit ->
+                        HistoryHitRow(
+                            hit = hit,
+                            timeText = historyTimeFormatter.format(Date(hit.timestamp)),
+                            tagPrefix = "rule_all_hit",
+                            onCopy = { onCopyHistoryEntry(hit) },
+                            onReopen = { onReopenHistoryEntry(hit) }
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryHitRow(
+    hit: OpenHistoryEntity,
+    timeText: String,
+    tagPrefix: String,
+    onCopy: () -> Unit,
+    onReopen: () -> Unit
+) {
+    val copyableUri = remember(hit.uriString, hit.sourceAction) {
+        HistoryEntryActions.copyText(hit)
+    }
+    val reopenableUri = remember(hit.uriString, hit.sourceAction) {
+        HistoryEntryActions.reopenUri(hit)
+    }
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("${tagPrefix}_${hit.id}")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = hit.displayName,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "已交由 ${hit.targetAppName} 打开",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = timeText,
+                style = MonoTagStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (copyableUri != null) {
+                IconButton(
+                    onClick = onCopy,
+                    modifier = Modifier.testTag("${tagPrefix}_copy_${hit.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.ContentCopy,
+                        contentDescription = "复制原始 URI",
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+            if (reopenableUri != null) {
+                IconButton(
+                    onClick = onReopen,
+                    modifier = Modifier.testTag("${tagPrefix}_reopen_${hit.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                        contentDescription = "再次选择应用打开",
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
     }
 }
 

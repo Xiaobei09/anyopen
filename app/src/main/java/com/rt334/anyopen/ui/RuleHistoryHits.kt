@@ -12,14 +12,13 @@ import com.rt334.anyopen.data.model.OpenHistoryEntity
  */
 object RuleHistoryHits {
 
-    fun recentFor(
+    /** Every entry attributed to the rule, newest first, without a size cap. */
+    fun allFor(
         ruleId: Long,
         ruleName: String,
-        history: List<OpenHistoryEntity>,
-        limit: Int = 3
+        history: List<OpenHistoryEntity>
     ): List<OpenHistoryEntity> {
         if (ruleId <= 0 && ruleName.isBlank()) return emptyList()
-        if (limit <= 0) return emptyList()
         return history
             .filter { entry ->
                 val sameRule = ruleId > 0 && entry.matchedRuleId == ruleId
@@ -29,6 +28,15 @@ object RuleHistoryHits {
                 sameRule || legacyNameMatch
             }
             .sortedByDescending { it.timestamp }
-            .take(limit)
+    }
+
+    fun recentFor(
+        ruleId: Long,
+        ruleName: String,
+        history: List<OpenHistoryEntity>,
+        limit: Int = 3
+    ): List<OpenHistoryEntity> {
+        if (limit <= 0) return emptyList()
+        return allFor(ruleId, ruleName, history).take(limit)
     }
 }

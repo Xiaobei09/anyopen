@@ -88,6 +88,43 @@ class RuleHistoryHitsTest {
     }
 
     @Test
+    fun `all hits return every match newest first`() {
+        val history = (1L..5L).map { entry(it, "网页链接", it * 100, matchedRuleId = 7) }
+
+        assertEquals(
+            listOf(5L, 4L, 3L, 2L, 1L),
+            RuleHistoryHits.allFor(7L, "网页链接", history).map { it.id }
+        )
+    }
+
+    @Test
+    fun `all hits keep id attribution and legacy name fallback`() {
+        val history = listOf(
+            entry(1, "网页链接", 100, matchedRuleId = 7),
+            entry(2, "网页链接", 200, matchedRuleId = 8),
+            entry(3, "网页链接", 300),
+            entry(4, "其他规则", 400)
+        )
+
+        assertEquals(
+            listOf(3L, 1L),
+            RuleHistoryHits.allFor(7L, "网页链接", history).map { it.id }
+        )
+        assertEquals(
+            listOf(3L),
+            RuleHistoryHits.allFor(0L, "网页链接", history).map { it.id }
+        )
+    }
+
+    @Test
+    fun `all hits are empty for an unknown rule`() {
+        val history = listOf(entry(1, "网页链接", 100, matchedRuleId = 7))
+
+        assertTrue(RuleHistoryHits.allFor(8L, "网页链接", history).isEmpty())
+        assertTrue(RuleHistoryHits.allFor(0L, "不存在", history).isEmpty())
+    }
+
+    @Test
     fun `legacy rows still appear in the matching rule's recent hits`() {
         val history = listOf(
             entry(1, "网页链接", 100),
