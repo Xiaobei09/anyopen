@@ -132,6 +132,7 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 | 历史分组批量折叠 | 4493b86 | 历史列表新增「全部折叠 / 全部展开」，一次处理所有可见日期；搜索时分组临时全部展开并显示命中条数，清空搜索后恢复原折叠状态；`HistoryFoldStateTest` 覆盖批量切换、搜索覆盖与折叠保留 |
 | 应用库绑定规则筛选 | 3c1f791 | 应用库「添加到打开方式」面板新增规则搜索与「只看已加入」筛选；可按规则名、匹配内容与分类标签搜索，停用规则显示「已停用」；`RuleAssignmentFilterTest` 覆盖搜索、已加入过滤、精确包名与组合，`RuleQueryFilterTest` 增至 8 例 |
 | 规则详情全部命中 | 7805847 | 「最近命中」显示该规则命中总数与最近 3 条，超过 3 条时提供「查看全部」底部面板；最近列表与完整列表共用同一行组件，复制/重开入口一致；`RuleHistoryHits.allFor` 返回未截断列表，`RuleHistoryHitsTest` 增至 9 例 |
+| 外观模式 | 78759ba | 「接管与测试」新增跟随系统/浅色/深色切换；选择持久化到 SharedPreferences，重启与进程重建后仍生效；切换时同步更新状态栏/导航栏图标反色；`ThemeModeTest` 覆盖三种模式解析与非法存储值回退 |
 
 ## 测试基线
 
@@ -139,5 +140,5 @@ git blame -L 210,230 -- app/src/main/java/com/rt334/anyopen/engine/IntentEngine.
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-- 单元测试：269 个（IntentEngine 13、RouterRequestIdentity 5、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 30、RuleBackup 10、DatabaseMigration 3、InstalledAppScanner 2、AppLabelOrder 4、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 8、HistoryEntryActions 10、HistoryRuleDraft 11、RuleEditorSeed 5、RuleHistoryHits 9、HistoryRuleResolver 6、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 11、RulePatternValidation 13、HistoryClearPrompt 7、RuleVisibilityFilter 8、BackupImportSummary 7、BackupImportPreview 5、TargetRemovalPrompt 6、AppLibrarySummary 9、RuleSorting 10、RulePatternPresets 5、BuildVersion 1、HistoryFoldState 13、RuleAssignmentFilter 9）
+- 单元测试：273 个（IntentEngine 13、RouterRequestIdentity 5、TestIntentSamples 4、RuleSampleFileProvider 1、Repository 30、RuleBackup 10、DatabaseMigration 3、InstalledAppScanner 2、AppLabelOrder 4、SystemAlias 3、ViewModel 5、AutoLaunchPolicy 8、RuleCopyNaming 4、ForwardPermissions 4、RuleQueryFilter 8、HistoryEntryActions 10、HistoryRuleDraft 11、RuleEditorSeed 5、RuleHistoryHits 9、HistoryRuleResolver 6、HistoryQueryFilter 8、RuleConflictDetector 7、MatchPatternTokens 5、HistoryDateGrouping 11、RulePatternValidation 13、HistoryClearPrompt 7、RuleVisibilityFilter 8、BackupImportSummary 7、BackupImportPreview 5、TargetRemovalPrompt 6、AppLibrarySummary 9、RuleSorting 10、RulePatternPresets 5、BuildVersion 1、HistoryFoldState 13、RuleAssignmentFilter 9、ThemeMode 4）
 - Lint：0 errors / 23 warnings（依赖升级与包可见性提示）
