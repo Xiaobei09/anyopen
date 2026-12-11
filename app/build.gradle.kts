@@ -1,8 +1,24 @@
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.google.devtools.ksp)
 }
+
+// Release builds carry a minute-resolution stamp (MMDDHHMM). Pass
+// -PversionStamp=MMDDHHMM to pin it; otherwise the current build time is used.
+val versionStamp = providers.gradleProperty("versionStamp").orNull
+  ?.trim()
+  ?.takeIf { it.length == 8 && it.all(Char::isDigit) }
+  ?: SimpleDateFormat("MMddHHmm", Locale.US).format(Date())
+
+// Keep versionCode rising across New Year while staying inside the 32-bit
+// limit Play and the package installer accept.
+val versionYear = SimpleDateFormat("yyyy", Locale.US).format(Date()).toInt()
+val buildVersionCode = (versionYear % 10) * 100_000_000 + versionStamp.toInt()
 
 android {
   namespace = "com.rt334.anyopen"
@@ -12,8 +28,8 @@ android {
     applicationId = "com.rt334.anyopen"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = buildVersionCode
+    versionName = "1.0.$versionStamp"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

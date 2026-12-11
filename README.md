@@ -70,6 +70,10 @@
   - 无需 `QUERY_ALL_PACKAGES`、无需存储权限、无需悬浮窗权限、无需无障碍服务。
   - 使用精准 `<queries>` 与 `LauncherApps` 扫描应用，使用零权限 SAF (`OpenDocument`) 进行本地文件测试。
 
+- **构建版本号**
+  - 版本名采用 `1.0.MMDDHHMM`（构建时间），「接管与测试」页底部显示当前版本；发布时可用 `-PversionStamp=MMDDHHMM` 固定。
+  - versionCode 由年份尾数与时间戳组成，跨年后仍保持递增，避免覆盖安装被判定为降级。
+
 ## 技术栈
 
 - **语言与界面**：Kotlin、Jetpack Compose、Material 3（自适应手机与平板导航）

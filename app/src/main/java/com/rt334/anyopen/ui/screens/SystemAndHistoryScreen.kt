@@ -57,8 +57,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.rt334.anyopen.BuildConfig
 import com.rt334.anyopen.data.model.OpenHistoryEntity
 import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.SystemEntryAlias
@@ -598,6 +600,19 @@ fun SystemAndHistoryScreen(
                 }
                 }
             }
+        }
+
+        item(key = "version_footer") {
+            Text(
+                text = "任意打开 v${BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+                    .testTag("app_version_footer")
+            )
         }
 
         item { Spacer(modifier = Modifier.height(72.dp)) }
