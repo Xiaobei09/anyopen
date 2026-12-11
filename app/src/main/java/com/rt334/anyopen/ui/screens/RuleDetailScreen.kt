@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.ContentCopy
@@ -75,6 +76,7 @@ import com.rt334.anyopen.ui.components.AppPickerBottomSheet
 import com.rt334.anyopen.ui.components.MonoBadge
 import com.rt334.anyopen.ui.components.RuleEditorSheet
 import com.rt334.anyopen.ui.components.RuleIconBadge
+import com.rt334.anyopen.ui.HistoryEntryActions
 import com.rt334.anyopen.ui.RuleHistoryHits
 import com.rt334.anyopen.ui.TargetRemovalPrompt
 import com.rt334.anyopen.ui.theme.MonoTagStyle
@@ -101,6 +103,8 @@ fun RuleDetailScreen(
     onToggleDefault: (targetId: Long, makeDefault: Boolean) -> Unit,
     onMoveTarget: (targetId: Long, offset: Int) -> Unit,
     onUpdateTargetOverride: (RuleTargetAppEntity, String, String) -> Unit,
+    onCopyHistoryEntry: (OpenHistoryEntity) -> Unit,
+    onReopenHistoryEntry: (OpenHistoryEntity) -> Unit,
     onTestRule: (OpenRuleEntity) -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -598,6 +602,12 @@ fun RuleDetailScreen(
                     }
                 }
                 items(recentHits, key = { "recent_hit_${it.id}" }) { hit ->
+                    val copyableUri = remember(hit.uriString, hit.sourceAction) {
+                        HistoryEntryActions.copyText(hit)
+                    }
+                    val reopenableUri = remember(hit.uriString, hit.sourceAction) {
+                        HistoryEntryActions.reopenUri(hit)
+                    }
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -633,6 +643,30 @@ fun RuleDetailScreen(
                                 style = MonoTagStyle,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            if (copyableUri != null) {
+                                IconButton(
+                                    onClick = { onCopyHistoryEntry(hit) },
+                                    modifier = Modifier.testTag("rule_recent_hit_copy_${hit.id}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.ContentCopy,
+                                        contentDescription = "复制原始 URI",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                            if (reopenableUri != null) {
+                                IconButton(
+                                    onClick = { onReopenHistoryEntry(hit) },
+                                    modifier = Modifier.testTag("rule_recent_hit_reopen_${hit.id}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                        contentDescription = "再次选择应用打开",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }

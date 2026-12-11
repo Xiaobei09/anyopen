@@ -629,6 +629,10 @@ private fun AnyOpenMainApp(viewModel: AnyOpenViewModel) {
                                 onUpdateTargetOverride = { target, mime, mode ->
                                     viewModel.updateTargetOverrides(target, mime, mode)
                                 },
+                                onCopyHistoryEntry = { entry -> copyHistoryEntry(entry) },
+                                onReopenHistoryEntry = { entry ->
+                                    HistoryEntryActions.reopenUri(entry)?.let(::launchUrlTest)
+                                },
                                 onTestRule = { launchRuleSampleTest(it) }
                             )
                         }
