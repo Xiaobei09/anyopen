@@ -5,7 +5,12 @@ import java.util.Calendar
 import java.util.TimeZone
 
 /** A labelled run of history rows, for example 今天 / 昨天 / 12月8日. */
-data class HistoryDateGroup(val label: String, val entries: List<OpenHistoryEntity>)
+data class HistoryDateGroup(
+    val label: String,
+    val entries: List<OpenHistoryEntity>,
+    /** Stable identity for collapse state; unlike the label it survives midnight. */
+    val dayKey: String
+)
 
 /**
  * Splits newest-first history rows into calendar-day runs using the supplied
@@ -39,7 +44,12 @@ object HistoryDateGrouping {
             rowsByDay.getOrPut(key) { mutableListOf() }.add(entry)
         }
         return rowsByDay.map { (key, rows) ->
-            HistoryDateGroup(labelFor(stampByDay.getValue(key), today, yesterday), rows)
+            val stamp = stampByDay.getValue(key)
+            HistoryDateGroup(
+                label = labelFor(stamp, today, yesterday),
+                entries = rows,
+                dayKey = "${stamp.year}-${stamp.dayOfYear}"
+            )
         }
     }
 

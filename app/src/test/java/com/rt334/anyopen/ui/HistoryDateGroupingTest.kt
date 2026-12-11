@@ -124,6 +124,41 @@ class HistoryDateGroupingTest {
     }
 
     @Test
+    fun `day keys are unique per calendar day`() {
+        val now = millis(2026, 12, 10, 12)
+        val groups = HistoryDateGrouping.group(
+            listOf(
+                entry(1, millis(2026, 12, 10, 9)),
+                entry(2, millis(2026, 12, 9, 9)),
+                entry(3, millis(2026, 12, 8, 9))
+            ),
+            now,
+            zone
+        )
+
+        assertEquals(3, groups.map { it.dayKey }.distinct().size)
+    }
+
+    @Test
+    fun `day key survives the midnight label rollover`() {
+        val entry = entry(1, millis(2026, 12, 9, 20))
+        val beforeMidnight = HistoryDateGrouping.group(
+            listOf(entry),
+            millis(2026, 12, 9, 23),
+            zone
+        ).single()
+        val afterMidnight = HistoryDateGrouping.group(
+            listOf(entry),
+            millis(2026, 12, 10, 1),
+            zone
+        ).single()
+
+        assertEquals("今天", beforeMidnight.label)
+        assertEquals("昨天", afterMidnight.label)
+        assertEquals(beforeMidnight.dayKey, afterMidnight.dayKey)
+    }
+
+    @Test
     fun `header label appends the number of rows`() {
         val now = millis(2026, 12, 10, 12)
         val groups = HistoryDateGrouping.group(

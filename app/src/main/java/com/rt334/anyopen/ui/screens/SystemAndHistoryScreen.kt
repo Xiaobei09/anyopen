@@ -26,6 +26,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
@@ -52,6 +54,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -117,6 +120,7 @@ fun SystemAndHistoryScreen(
     val groupedHistory = remember(filteredHistory, historyClock) {
         HistoryDateGrouping.group(filteredHistory, historyClock)
     }
+    var collapsedDays by rememberSaveable { mutableStateOf(emptyList<String>()) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -472,17 +476,47 @@ fun SystemAndHistoryScreen(
             }
         } else {
             groupedHistory.forEachIndexed { groupIndex, group ->
+                val collapsed = group.dayKey in collapsedDays
                 item(key = "history_day_$groupIndex") {
-                    Text(
-                        text = HistoryDateGrouping.headerLabel(group),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Row(
                         modifier = Modifier
-                            .padding(start = 4.dp, top = 2.dp)
-                            .testTag("history_day_$groupIndex")
-                    )
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                collapsedDays = if (collapsed) {
+                                    collapsedDays - group.dayKey
+                                } else {
+                                    collapsedDays + group.dayKey
+                                }
+                            }
+                            .padding(start = 4.dp, top = 2.dp, end = 4.dp)
+                            .testTag("history_day_toggle_$groupIndex"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = HistoryDateGrouping.headerLabel(group),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            imageVector = if (collapsed) {
+                                Icons.Filled.ExpandMore
+                            } else {
+                                Icons.Filled.ExpandLess
+                            },
+                            contentDescription = if (collapsed) {
+                                "展开 ${group.label}"
+                            } else {
+                                "折叠 ${group.label}"
+                            },
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
-                items(group.entries, key = { it.id }) { entry ->
+                if (!collapsed) {
+                    items(group.entries, key = { it.id }) { entry ->
                 val copyableUri = remember(entry.uriString, entry.sourceAction) {
                     HistoryEntryActions.copyText(entry)
                 }
@@ -560,6 +594,7 @@ fun SystemAndHistoryScreen(
                             }
                         }
                     }
+                }
                 }
                 }
             }
