@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VideoFile
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -92,6 +93,7 @@ import com.rt334.anyopen.engine.AutoLaunchPolicy
 import com.rt334.anyopen.engine.InstalledAppInfo
 import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.RuleConflictDetector
+import com.rt334.anyopen.engine.RulePatternPresets
 import com.rt334.anyopen.engine.RulePatternValidation
 import com.rt334.anyopen.ui.theme.MonoTagStyle
 import kotlinx.coroutines.Dispatchers
@@ -704,6 +706,27 @@ fun RuleEditorSheet(
                     .testTag("rule_pattern_input"),
                 shape = RoundedCornerShape(12.dp)
             )
+
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "常用示例（点击追加）",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            FlowRow(
+                modifier = Modifier.testTag("rule_pattern_presets"),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                RulePatternPresets.suggestions(category).forEach { token ->
+                    AssistChip(
+                        onClick = { pattern = RulePatternPresets.appendToken(pattern, token) },
+                        label = { Text(token) },
+                        modifier = Modifier.testTag("rule_pattern_preset_$token")
+                    )
+                }
+            }
 
             if (conflictingRule != null) {
                 Text(
