@@ -16,7 +16,8 @@ class HistoryQueryFilterTest {
         overrideMime: String = "",
         targetPackage: String = "com.example.app",
         targetApp: String = "示例应用",
-        ruleName: String = "文本与代码文件"
+        ruleName: String = "文本与代码文件",
+        matchedRuleId: Long = 0L
     ) = OpenHistoryEntity(
         id = id,
         displayName = displayName,
@@ -26,6 +27,7 @@ class HistoryQueryFilterTest {
         targetPackageName = targetPackage,
         targetAppName = targetApp,
         matchedRuleName = ruleName,
+        matchedRuleId = matchedRuleId,
         overrideMimeUsed = overrideMime
     )
 
@@ -96,6 +98,48 @@ class HistoryQueryFilterTest {
     fun `matches the rule that handled the open`() {
         assertEquals(listOf(report), HistoryQueryFilter.filter(entries, "PDF 文档"))
         assertEquals(listOf(link), HistoryQueryFilter.filter(entries, "网页链接"))
+    }
+
+    @Test
+    fun `matches the current rule name after a rename`() {
+        val renamed = entry(
+            id = 4,
+            displayName = "季度报告-新版.pdf",
+            matchedRuleId = 7L,
+            ruleName = "旧规则名"
+        )
+        val names = mapOf(7L to "新规则名")
+
+        assertEquals(
+            listOf(renamed),
+            HistoryQueryFilter.filter(listOf(renamed), "新规则名", names)
+        )
+        assertEquals(
+            listOf(renamed),
+            HistoryQueryFilter.filter(listOf(renamed), "旧规则名", names)
+        )
+    }
+
+    @Test
+    fun `current rule name does not leak to other entries`() {
+        val renamed = entry(
+            id = 4,
+            displayName = "季度报告-新版.pdf",
+            matchedRuleId = 7L,
+            ruleName = "旧规则名"
+        )
+        val other = entry(
+            id = 5,
+            displayName = "另一份报告.pdf",
+            matchedRuleId = 8L,
+            ruleName = "别的规则"
+        )
+        val names = mapOf(7L to "新规则名")
+
+        assertEquals(
+            listOf(renamed),
+            HistoryQueryFilter.filter(listOf(renamed, other), "新规则名", names)
+        )
     }
 
     @Test

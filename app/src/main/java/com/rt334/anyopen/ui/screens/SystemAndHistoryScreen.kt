@@ -90,6 +90,7 @@ fun SystemAndHistoryScreen(
     history: List<OpenHistoryEntity>,
     appScanner: InstalledAppScanner,
     resolveRuleId: (OpenHistoryEntity) -> Long?,
+    ruleNamesById: Map<Long, String> = emptyMap(),
     onToggleAlias: (SystemEntryAlias, Boolean) -> Unit,
     onPickFileToTest: () -> Unit,
     onTestUrl: (String) -> Unit,
@@ -129,8 +130,8 @@ fun SystemAndHistoryScreen(
     val dateFilteredHistory = remember(history, historyDateFilter, historyClock) {
         HistoryDateFiltering.filter(history, historyDateFilter, historyClock)
     }
-    val filteredHistory = remember(dateFilteredHistory, historyQuery) {
-        HistoryQueryFilter.filter(dateFilteredHistory, historyQuery)
+    val filteredHistory = remember(dateFilteredHistory, historyQuery, ruleNamesById) {
+        HistoryQueryFilter.filter(dateFilteredHistory, historyQuery, ruleNamesById)
     }
     val groupedHistory = remember(filteredHistory, historyClock) {
         HistoryDateGrouping.group(filteredHistory, historyClock)

@@ -174,6 +174,9 @@ private fun AnyOpenMainApp(
     val recentRuleUsage = remember(rules, history) {
         RuleUsage.lastUsedByRule(rules, history)
     }
+    val ruleNamesById = remember(rules) {
+        rules.associate { it.rule.id to it.rule.name }
+    }
     val aliasStates by viewModel.aliasStates.collectAsStateWithLifecycle()
 
     var showCreateRuleSheet by rememberSaveable { mutableStateOf(false) }
@@ -569,6 +572,7 @@ private fun AnyOpenMainApp(
                                 resolveRuleId = { entry ->
                                     HistoryRuleResolver.resolve(entry, rules)
                                 },
+                                ruleNamesById = ruleNamesById,
                                 onToggleAlias = { alias, enabled ->
                                     viewModel.toggleSystemAlias(alias, enabled)
                                 },
