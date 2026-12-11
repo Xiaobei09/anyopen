@@ -30,8 +30,11 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +44,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +73,8 @@ import com.rt334.anyopen.engine.InstalledAppScanner
 import com.rt334.anyopen.engine.RulePatternValidation
 import com.rt334.anyopen.engine.SystemEntryAlias
 import com.rt334.anyopen.ui.RuleQueryFilter
+import com.rt334.anyopen.ui.RuleSort
+import com.rt334.anyopen.ui.RuleSorting
 import com.rt334.anyopen.ui.RuleVisibilityFilter
 import com.rt334.anyopen.ui.components.AppIconView
 import com.rt334.anyopen.ui.components.MonoBadge
@@ -100,6 +106,8 @@ fun RoutesScreen(
     var selectedFilter by rememberSaveable { mutableStateOf(RouteFilter.ALL) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var onlyDisabled by rememberSaveable { mutableStateOf(false) }
+    var sortOrder by rememberSaveable { mutableStateOf(RuleSort.DEFAULT) }
+    var sortMenuOpen by rememberSaveable { mutableStateOf(false) }
 
     val hasDisabledRules = remember(rules) { rules.any { !it.rule.enabled } }
 
@@ -107,7 +115,14 @@ fun RoutesScreen(
         installedApps.associate { it.packageName to it.label }
     }
 
-    val filteredRules = remember(rules, selectedFilter, searchQuery, onlyDisabled, appLabelMap) {
+    val filteredRules = remember(
+        rules,
+        selectedFilter,
+        searchQuery,
+        onlyDisabled,
+        sortOrder,
+        appLabelMap
+    ) {
         val byCategory = when (selectedFilter) {
             RouteFilter.ALL -> rules
             RouteFilter.CONFIGURED -> rules.filter { it.targets.isNotEmpty() }
@@ -117,7 +132,10 @@ fun RoutesScreen(
             RouteFilter.SHARE -> rules.filter { it.rule.categoryEnum() == MatchCategory.SHARE_ACTION }
         }
         val byQuery = RuleQueryFilter.filter(byCategory, searchQuery, appLabelMap)
-        RuleVisibilityFilter.filter(byQuery, onlyDisabled)
+        RuleSorting.sort(
+            RuleVisibilityFilter.filter(byQuery, onlyDisabled),
+            sortOrder
+        )
     }
 
     val enabledAliasCount = aliasStates.values.count { it }
@@ -313,6 +331,50 @@ fun RoutesScreen(
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp)
             )
+        }
+
+        // Sort Control
+        item(key = "sort_control") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (filteredRules.isEmpty()) "暂无规则" else "${filteredRules.size} 条规则",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                Box {
+                    TextButton(
+                        onClick = { sortMenuOpen = true },
+                        modifier = Modifier.testTag("route_sort_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Sort,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("排序：${sortOrder.label}")
+                    }
+                    DropdownMenu(
+                        expanded = sortMenuOpen,
+                        onDismissRequest = { sortMenuOpen = false }
+                    ) {
+                        RuleSort.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.label) },
+                                onClick = {
+                                    sortOrder = option
+                                    sortMenuOpen = false
+                                },
+                                modifier = Modifier.testTag("route_sort_${option.name.lowercase()}")
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         if (filteredRules.isEmpty()) {
