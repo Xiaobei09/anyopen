@@ -30,7 +30,7 @@ class HistoryDateGroupingTest {
         }.timeInMillis
 
     @Test
-    fun `today yesterday and older are labelled in order`() {
+    fun `today yesterday and older days are labelled in order`() {
         val now = millis(2026, 12, 10, 12)
         val groups = HistoryDateGrouping.group(
             listOf(
@@ -42,8 +42,38 @@ class HistoryDateGroupingTest {
             zone
         )
 
-        assertEquals(listOf("今天", "昨天", "更早"), groups.map { it.label })
+        assertEquals(listOf("今天", "昨天", "12月8日"), groups.map { it.label })
         assertEquals(listOf(1L, 2L, 3L), groups.flatMap { group -> group.entries.map { it.id } })
+    }
+
+    @Test
+    fun `entries from the same older day share one dated group`() {
+        val now = millis(2026, 12, 10, 12)
+        val groups = HistoryDateGrouping.group(
+            listOf(
+                entry(1, millis(2026, 12, 8, 18)),
+                entry(2, millis(2026, 12, 8, 7)),
+                entry(3, millis(2026, 12, 7, 22))
+            ),
+            now,
+            zone
+        )
+
+        assertEquals(listOf("12月8日", "12月7日"), groups.map { it.label })
+        assertEquals(listOf(1L, 2L), groups[0].entries.map { it.id })
+        assertEquals(listOf(3L), groups[1].entries.map { it.id })
+    }
+
+    @Test
+    fun `dates from an earlier year include the year`() {
+        val now = millis(2026, 1, 2, 12)
+        val groups = HistoryDateGrouping.group(
+            listOf(entry(1, millis(2025, 12, 30, 9))),
+            now,
+            zone
+        )
+
+        assertEquals("2025年12月30日", groups.single().label)
     }
 
     @Test
@@ -113,7 +143,7 @@ class HistoryDateGroupingTest {
     }
 
     @Test
-    fun `header label keeps the earlier bucket wording`() {
+    fun `header label keeps the date wording for older days`() {
         val now = millis(2026, 12, 10, 12)
         val groups = HistoryDateGrouping.group(
             listOf(
@@ -124,6 +154,9 @@ class HistoryDateGroupingTest {
             zone
         )
 
-        assertEquals("更早 (2)", groups.single().let(HistoryDateGrouping::headerLabel))
+        assertEquals(
+            listOf("12月8日 (1)", "12月7日 (1)"),
+            groups.map(HistoryDateGrouping::headerLabel)
+        )
     }
 }
